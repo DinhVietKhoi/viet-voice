@@ -1,0 +1,11 @@
+.venv/
+.cache/
+__pycache__/
+*.pyc
+*.wav
+*.mp3
+*.flac
+.env
+!evaluation/so-sanh/nguoi-*.mp3
+!evaluation/so-sanh/ai-*.wav
+evaluation/results-*/

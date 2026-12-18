@@ -1,0 +1,22 @@
+[
+  {"id":"news_01","category":"đọc báo","text":"Sáng nay, thành phố đón một ngày nắng nhẹ sau nhiều giờ mưa lớn."},
+  {"id":"news_02","category":"đọc báo","text":"Theo thông báo, tuyến xe buýt mới sẽ bắt đầu hoạt động từ đầu tháng tới."},
+  {"id":"story_01","category":"kể chuyện","text":"Ngày xưa, ở cuối con đường làng có một ngôi nhà nhỏ nằm bên bờ sông."},
+  {"id":"story_02","category":"kể chuyện","text":"Bà mỉm cười, đặt chiếc hộp lên bàn rồi bảo: Con hãy mở ra khi nào thật sự sẵn sàng."},
+  {"id":"horror_01","category":"truyện ma","text":"Đêm ấy, tiếng gõ cửa vang lên ba lần. Nhưng khi tôi mở cửa, ngoài sân không có ai."},
+  {"id":"horror_02","category":"truyện ma","text":"Phía sau lưng, một giọng nói thì thầm: Đừng quay lại. Tôi đứng chết lặng."},
+  {"id":"film_01","category":"thuyết minh phim","text":"Anh bước vào căn phòng tối, không hề biết chiếc máy quay vẫn đang ghi hình."},
+  {"id":"film_02","category":"thuyết minh phim","text":"Ngay lúc tưởng như đã thoát, cô nhận ra chìa khóa vẫn còn nằm trong túi áo của kẻ lạ mặt."},
+  {"id":"dialogue_01","category":"hội thoại","text":"Mẹ ơi, bao giờ bố về? Mẹ nhìn ra cửa, khẽ đáp: Chắc bố sắp về rồi con ạ."},
+  {"id":"dialogue_02","category":"hội thoại","text":"Anh nói thật chứ? Thật mà. Em có thể tin anh lần này không?"},
+  {"id":"emotion_01","category":"cảm xúc","text":"Cuối cùng chúng ta cũng làm được rồi! Mình vui quá, cảm ơn mọi người rất nhiều!"},
+  {"id":"emotion_02","category":"cảm xúc","text":"Tôi nhớ bà. Nhớ cả tiếng bà gọi tôi về ăn cơm mỗi buổi chiều."},
+  {"id":"number_01","category":"số và tiền","text":"Giá vé là 125.000 đồng, giảm 15% so với mức giá 147.000 đồng."},
+  {"id":"number_02","category":"số thập phân","text":"Nhiệt độ đo được là 37,5 độ C; quãng đường còn lại là 2,8 ki-lô-mét."},
+  {"id":"date_01","category":"ngày giờ","text":"Cuộc hẹn bắt đầu lúc 8 giờ 30 phút, ngày 21/03/2026."},
+  {"id":"names_01","category":"tên riêng","text":"Nguyễn Thị Ngọc Ánh từ Huế đến Thành phố Hồ Chí Minh gặp anh Đinh Viết Khôi."},
+  {"id":"mixed_01","category":"từ tiếng Anh","text":"Hôm nay team mình sẽ demo tính năng mới và gửi feedback qua email."},
+  {"id":"abbrev_01","category":"viết tắt","text":"UBND TP.HCM thông báo lịch làm việc mới từ thứ Hai đến thứ Sáu."},
+  {"id":"punct_01","category":"ngắt nghỉ","text":"Khoan đã... Tôi nghe thấy gì đó! Có ai ở ngoài kia không?"},
+  {"id":"tones_01","category":"thanh điệu","text":"Má bảo mã số của mạ là ba, còn mã số của mẹ là bảy."}
+]

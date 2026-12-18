@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "text": "họ đã xét nghiệm máu cho cheng nhưng mọi thứ vẫn hoàn toàn bình thường",
+    "human": "nguoi-1.mp3",
+    "ai": "ai-1.wav"
+  },
+  {
+    "id": 7,
+    "text": "cô ấy mua hai mươi trái chôm chôm và ba con cá",
+    "human": "nguoi-7.mp3",
+    "ai": "ai-7.wav"
+  },
+  {
+    "id": 10,
+    "text": "đừng lo tôi vừa mới đến rồi",
+    "human": "nguoi-10.mp3",
+    "ai": "ai-10.wav"
+  }
+]
