@@ -57,7 +57,8 @@ def get_job(job_id: str) -> dict:
         return dict(jobs[job_id])
 
 
-def create_job(text: str, voice_id: str, speed: float, paragraph_pause: float, seed: int, synthesize) -> dict:
+def create_job(text: str, voice_id: str, speed: float, paragraph_pause: float, seed: int, synthesize, *,
+               punctuation_pauses: dict | None = None, pronunciation_dictionary: dict | None = None) -> dict:
     with registry_lock:
         if sum(job["state"] in ("queued", "running") for job in jobs.values()) >= 3:
             raise ValueError("Đã có 3 bài đang chờ hoặc đang tạo. Hãy đợi một bài hoàn tất.")
@@ -65,6 +66,8 @@ def create_job(text: str, voice_id: str, speed: float, paragraph_pause: float, s
         job = {
             "id": job_id, "title": " ".join(text.split())[:72], "text": text,
             "voice_id": voice_id, "speed": speed, "paragraph_pause": paragraph_pause, "seed": seed,
+            "punctuation_pauses": dict(punctuation_pauses) if punctuation_pauses is not None else None,
+            "pronunciation_dictionary": dict(pronunciation_dictionary or {}),
             "created_at": datetime.now(timezone.utc).isoformat(),
             "state": "queued", "message": "Đang chờ đến lượt.",
             "completed_chunks": 0, "total_chunks": 0, "duration_seconds": None,
@@ -100,6 +103,8 @@ def run_job(job_id: str, synthesize) -> None:
         audio_bytes = synthesize(
             job["text"], job["voice_id"], job["seed"], progress_callback=report_progress,
             speed=job["speed"], paragraph_pause=job["paragraph_pause"],
+            punctuation_pauses=job.get("punctuation_pauses"),
+            pronunciation_dictionary=job.get("pronunciation_dictionary", {}),
         )
         if cancellation.is_set():
             raise NarrationCancelled()

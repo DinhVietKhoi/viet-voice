@@ -7,7 +7,6 @@ import logging
 import os
 import re
 import tempfile
-import threading
 import subprocess
 import sys
 import uuid
@@ -18,9 +17,11 @@ from typing import Optional
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from backend import narration_jobs
+from viet_voice import speech
+from viet_voice.speech import NARRATION_PRESET, model_lock, synthesize_korva, validate_speech_options
 
 logger = logging.getLogger(__name__)
 
@@ -38,15 +39,12 @@ async def app_lifespan(application: FastAPI):
 
 app = FastAPI(title="Viet Voice", docs_url="/api/docs", lifespan=app_lifespan)
 ROOT = Path(__file__).resolve().parent.parent
-NARRATION_PRESET = json.loads((ROOT / "config" / "narration.json").read_text(encoding="utf-8"))
 MODEL_ID = os.getenv("VIET_VOICE_MODEL", "openbmb/VoxCPM2")
 MAX_TEXT = 5000
 MAX_UPLOAD = 20 * 1024 * 1024
 model = None
-korva_model = None
 KORVA_VOICES = {"bao_kim", "khanh_vy", "ngoc_huyen", "phuong_linh", "quynh_nhu",
                 "gia_bao", "hoang_nam", "huu_dat", "quang_huy", "thanh_phong"}
-model_lock = threading.Lock()
 
 
 class NarrationRequest(BaseModel):
@@ -55,6 +53,18 @@ class NarrationRequest(BaseModel):
     speed: float = Field(default=NARRATION_PRESET["speed"], ge=0.7, le=1.3, allow_inf_nan=False)
     paragraph_pause: float = Field(default=0.8, ge=0.2, le=2, allow_inf_nan=False)
     seed: int = Field(default=42, ge=0, le=2**32 - 1)
+    punctuation_pauses: dict[str, float] | None = None
+    pronunciation_dictionary: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="before")
+    @classmethod
+    def validate_pronunciation_and_pauses(cls, values):
+        if not isinstance(values, dict):
+            return values
+        pauses, dictionary = validate_speech_options(
+            values.get("punctuation_pauses"), values.get("pronunciation_dictionary"),
+        )
+        return {**values, "punctuation_pauses": pauses, "pronunciation_dictionary": dictionary or {}}
 
 
 class DatasetPreparationRequest(BaseModel):
@@ -114,6 +124,7 @@ def create_narration(request: NarrationRequest):
     try:
         return narration_jobs.create_job(
             narration_text, request.voice_id, request.speed, request.paragraph_pause, request.seed, synthesize_korva,
+            punctuation_pauses=request.punctuation_pauses, pronunciation_dictionary=request.pronunciation_dictionary,
         )
     except ValueError as exc:
         raise HTTPException(429, str(exc)) from exc
@@ -190,7 +201,7 @@ def health():
     return {"status": "ok", "model": MODEL_ID, "model_loaded": model is not None,
             "engine_installed": importlib.util.find_spec("voxcpm") is not None,
             "korva_installed": importlib.util.find_spec("korvatts") is not None,
-            "korva_loaded": korva_model is not None,
+            "korva_loaded": speech.korva_model is not None,
             "narration_preset": NARRATION_PRESET}
 
 
@@ -326,47 +337,6 @@ def synthesize(text: str, description: str, audio_bytes: Optional[bytes], seed: 
         sf.write(buffer, np.concatenate(outputs), sample_rate, format="WAV", subtype="PCM_16")
         return buffer.getvalue()
 
-
-def synthesize_korva(text: str, voice_id: str, seed: int, *, progress_callback=None,
-                     speed: float = NARRATION_PRESET["speed"], paragraph_pause: float = 0.8) -> bytes:
-    import numpy as np
-    import soundfile as sf
-    global korva_model
-    with model_lock:
-        if korva_model is None:
-            from korvatts import TTS
-            korva_model = TTS(device="cpu", num_threads=NARRATION_PRESET["num_threads"])
-        from korvatts.text_processor import chunk_text
-
-        narration_chunks = []
-        for paragraph in re.split(r"\n\s*\n", text.strip()):
-            for paragraph_chunk_index, paragraph_chunk in enumerate(chunk_text(paragraph.strip(), max_len=300)):
-                pause_before = paragraph_pause if paragraph_chunk_index == 0 else NARRATION_PRESET["silence_between_chunks"]
-                narration_chunks.append((paragraph_chunk, pause_before))
-        if not narration_chunks:
-            raise ValueError("Nội dung không có chữ để đọc.")
-        if progress_callback:
-            progress_callback(0, len(narration_chunks))
-        audio_pieces = []
-        for chunk_index, (narration_chunk, pause_before) in enumerate(narration_chunks):
-            chunk_audio, _ = korva_model.synthesize(
-                narration_chunk, voice=voice_id, lang="vi", total_steps=NARRATION_PRESET["total_steps"],
-                speed=speed, seed=(seed + chunk_index) % 2**32,
-            )
-            if audio_pieces:
-                audio_pieces.append(np.zeros(int(pause_before * korva_model.sample_rate), dtype=np.float32))
-            audio_pieces.append(np.asarray(chunk_audio, dtype=np.float32).reshape(-1))
-            if progress_callback:
-                progress_callback(chunk_index + 1, len(narration_chunks))
-        wav = np.concatenate(audio_pieces)
-        if not len(wav) or not np.isfinite(wav).all():
-            raise ValueError("Mô hình trả về âm thanh rỗng hoặc không hợp lệ.")
-        peak_amplitude = float(np.max(np.abs(wav)))
-        if peak_amplitude > 0.98:
-            wav = wav * (0.98 / peak_amplitude)
-        buffer = io.BytesIO()
-        sf.write(buffer, wav, korva_model.sample_rate, format="WAV", subtype="PCM_16")
-        return buffer.getvalue()
 
 
 # Serve the frontend from the same origin when present.

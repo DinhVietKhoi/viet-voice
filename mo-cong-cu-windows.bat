@@ -7,10 +7,8 @@ if not exist ".venv\Scripts\python.exe" (
   exit /b 1
 )
 set "PYTHONUTF8=1"
-echo Mo http://127.0.0.1:8765 trong trinh duyet.
 echo De dung, nhan Ctrl+C tai cua so nay.
-start "" "http://127.0.0.1:8765/"
-.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8765
+.venv\Scripts\python.exe -m backend.launch --open-browser
 if errorlevel 1 (
   echo Ung dung dung do loi. Kiem tra thong bao ben tren.
   pause

@@ -11,7 +11,8 @@ A local Vietnamese text-to-speech app. The default **KorvaTTS CPU** runtime offe
 - Narrations up to **20,000 characters**, with chunk-based progress.
 - Background queue, cancellation after the current chunk, and page reload recovery.
 - In-browser playback, a persistent local library, and **WAV/TXT** downloads.
-- Speed and pause controls.
+- Speed, paragraph pauses, opt-in punctuation silence, and a pronunciation dictionary that preserves original text.
+- Batch CLI: one WAV per sentence, durations, and reuse of matching completed output.
 - A separate `/studio` page for hardware checks, experiment status, and dataset preparation.
 
 [Listen to the Hữu Đạt baseline](evaluation/long-form/huu_dat.wav) · [Sample text](evaluation/long-form/text.txt)
@@ -40,7 +41,7 @@ git clone https://github.com/DinhVietKhoi/viet-voice.git
 cd viet-voice
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m uvicorn backend.app:app --host 127.0.0.1 --port 8765
+.venv/bin/python -m backend.launch
 ```
 
 Open [http://127.0.0.1:8765](http://127.0.0.1:8765/). The current release has not been tested on Linux or macOS. On macOS, `bash start.command` is also available after installing [uv](https://docs.astral.sh/uv/getting-started/installation/).
@@ -53,9 +54,79 @@ Generated files are stored in the Git-ignored `local-data/` directory. Completed
 
 This is a local app with **no authentication or access controls**. Keep the default `127.0.0.1` binding and do not expose its port directly to the Internet. See [SECURITY.md](SECURITY.md).
 
+### Pauses and pronunciation
+
+Expand **Ngắt nghỉ và phát âm nâng cao · Korva**. Punctuation silence is off by default, preserving the model's natural delivery. Enabling **Chèn khoảng lặng bằng cách tách vế** splits clauses and inserts additional silence for commas, sentence endings, ellipses (`…` / `...`), colons, and semicolons. Values range from 0–5 seconds. This may make the voice sound disconnected; listen before using it. When enabled, `[pause=1.5s]` inserts 1.5 seconds of silence (0–10 seconds) without speaking the marker.
+
+The dictionary accepts one `Original spelling = Spoken spelling` pair per line. Only text sent to TTS is replaced; the editor and TXT/subtitle source remain unchanged. Limits: 200 pairs, 100 characters per key, 200 per value, 20,000 characters total. Use substitutions only when listening confirms an improvement. **Dùng lại nội dung** restores the saved job's options; old jobs fall back to no added punctuation silence and an empty dictionary. These controls are Korva-only and are saved locally as a draft.
+
+### Batch generation for a video pipeline
+
+Install into a Python 3.11/3.12 pipeline environment, then call from any working directory:
+
+```sh
+python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git@v0.2.0"
+```
+
+This requires the published `v0.2.0` tag. The pip package supports **batch/Python API** usage; clone or download the repository for the complete Studio, frontend assets, samples, and training page. Run:
+
+```sh
+python -m viet_voice.batch --in loi.json --out am-thanh/giong --dict phat-am.json --voice huu_dat --speed 0.94 --seed 42 --sample-rate 48000
+```
+
+Input `loi.json`:
+
+```json
+[{"id":"scene-001","text":"Căn nhà im lặng…"},{"id":"scene-002","text":"Rồi có tiếng gõ cửa."}]
+```
+
+Optional dictionary `phat-am.json`, for a substitution you have checked by listening:
+
+```json
+{"Quảng Ngãi":"Quảng ngãi"}
+```
+
+Omit `--dict` if unnecessary. Optional `--pauses pauses.json` enables clause splitting and added silence, using this JSON shape:
+
+```json
+{"comma":0.2,"sentence":0.5,"ellipsis":1.2,"colon":0.35,"semicolon":0.35}
+```
+
+Each sentence produces a separate WAV. JSON results contain `id`, `path`, `dur` (seconds), `text_goc` (original), `text_doc` (spoken), `sample_rate`, and cache status. Matching text, voice, and settings reuse an existing valid WAV; changed settings produce matching new output. Seeds are stable per ID rather than sentence position. Keep the original text for subtitles. See `python -m viet_voice.batch --help`. This runs the existing model, not training.
+
+Python API:
+
+```python
+from viet_voice.batch import run
+
+results = run(
+    [{"id": "scene-001", "text": "Căn nhà im lặng…"}],
+    out_dir="audio/voice",
+    voice="huu_dat",
+    speed=0.94,
+    sr=48000,
+    dict_path="phat-am.json",
+)
+```
+
+Additional CLI controls: `--trim` / `--no-trim` for leading/trailing silence only, `--normalize peak|none`, `--threads 8`, `--low-priority`, and `--log-format json|lines`. Internal pauses are preserved. Use JSON logging for machine-readable stdout; diagnostics go to stderr.
+
+### Change the port
+
+Set `VIET_VOICE_PORT` before launching if another tool uses port 8765. In PowerShell:
+
+```powershell
+$env:VIET_VOICE_PORT = "8766"
+.\.venv\Scripts\python.exe -m backend.launch
+```
+
+Linux/macOS: `VIET_VOICE_PORT=8766 .venv/bin/python -m backend.launch`. Launchers share the variable and open the browser on the selected port. Run only one server per data directory.
+
 ## Training status
 
 The default voice remains the **original KorvaTTS Hữu Đạt**. A separate VieNeu v3 Turbo LoRA smoke test completed **3 optimizer steps** and saved an adapter. This verifies a small technical training path, not improved speech quality. It does not modify Hữu Đạt and is not used by the app. See [training documentation](training/vieneu/README.md).
+
+There is no validated Korva fine-tuning/LoRA path in this repository. Pause and pronunciation controls do not train the model. VieNeu's pipeline cannot be applied directly to Korva; Korva training is deferred from this update.
 
 Training requires suitable recordings, matching transcripts, recording-session metadata, and appropriate usage rights. Keep personal recordings, consent evidence, and checkpoints out of Git. The complete dataset-to-merged-model pipeline has not been validated end to end on a sufficient real dataset.
 

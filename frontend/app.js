@@ -7,6 +7,9 @@ const engineSelection = document.querySelector('#engine');
 const voiceSelection = document.querySelector('#voice_id');
 const progressSection = document.querySelector('#job-progress');
 const cancellationButton = document.querySelector('#cancel-job');
+const punctuationPauseToggle = document.querySelector('#enable-punctuation-pauses');
+const pronunciationDictionaryInput = document.querySelector('#pronunciation-dictionary');
+const punctuationPauseDefaults = {comma: 0.2, sentence: 0.5, ellipsis: 1.2, colon: 0.35, semicolon: 0.35};
 let activeJobId = null;
 let pollTimer = null;
 let referencePreviewUrl = null;
@@ -29,6 +32,81 @@ async function fetchJson(url, options = {}) {
 function updateTextCount() {
   document.querySelector('#count').textContent = `${narrationText.value.length.toLocaleString('vi-VN')} / 20.000 ký tự`;
   try { localStorage.setItem('viet-voice-draft', narrationText.value); } catch (_) {}
+}
+
+function updateSpeechOptionsAvailability() {
+  const isKorva = engineSelection.value === 'korva';
+  document.querySelector('#speech-options').hidden = !isKorva;
+  punctuationPauseToggle.disabled = !isKorva;
+  pronunciationDictionaryInput.disabled = !isKorva;
+  document.querySelector('#punctuation-pause-fields').disabled = !isKorva || !punctuationPauseToggle.checked;
+}
+
+function saveSpeechOptionsDraft() {
+  const pauseInputs = {};
+  for (const pauseName of Object.keys(punctuationPauseDefaults)) {
+    pauseInputs[pauseName] = document.querySelector(`#pause-${pauseName}`).value;
+  }
+  try {
+    localStorage.setItem('viet-voice-speech-options', JSON.stringify({enabled: punctuationPauseToggle.checked,
+      pauseInputs, dictionaryText: pronunciationDictionaryInput.value}));
+  } catch (_) {}
+}
+
+function parseSpeechOptions() {
+  let punctuationPauses = null;
+  if (punctuationPauseToggle.checked) {
+    punctuationPauses = {};
+    for (const pauseName of Object.keys(punctuationPauseDefaults)) {
+      const pauseInput = document.querySelector(`#pause-${pauseName}`);
+      const pauseSeconds = Number(pauseInput.value);
+      if (!pauseInput.value.trim() || !Number.isFinite(pauseSeconds) || pauseSeconds < 0 || pauseSeconds > 5) {
+        throw new Error('Khoảng nghỉ dấu câu phải là số từ 0 đến 5 giây.');
+      }
+      punctuationPauses[pauseName] = pauseSeconds;
+    }
+  }
+  const dictionaryEntries = [];
+  for (const [lineIndex, dictionaryLine] of pronunciationDictionaryInput.value.split(/\r?\n/).entries()) {
+    if (!dictionaryLine.trim()) continue;
+    const separatorIndex = dictionaryLine.indexOf('=');
+    const originalSpelling = dictionaryLine.slice(0, separatorIndex).trim();
+    const spokenSpelling = dictionaryLine.slice(separatorIndex + 1).trim();
+    if (separatorIndex < 1 || !originalSpelling || !spokenSpelling) {
+      throw new Error(`Từ điển dòng ${lineIndex + 1}: dùng định dạng Chữ gốc = Cách đọc.`);
+    }
+    if (originalSpelling.length > 100 || spokenSpelling.length > 200) {
+      throw new Error(`Từ điển dòng ${lineIndex + 1}: chữ gốc tối đa 100 ký tự, cách đọc tối đa 200 ký tự.`);
+    }
+    if (dictionaryEntries.some(([existingSpelling]) => existingSpelling === originalSpelling)) {
+      throw new Error(`Từ điển dòng ${lineIndex + 1}: chữ gốc bị trùng.`);
+    }
+    dictionaryEntries.push([originalSpelling, spokenSpelling]);
+  }
+  const dictionaryCharacterCount = dictionaryEntries.reduce((totalCharacters, [originalSpelling, spokenSpelling]) => totalCharacters + originalSpelling.length + spokenSpelling.length, 0);
+  if (dictionaryEntries.length > 200 || dictionaryCharacterCount > 20000) {
+    throw new Error('Từ điển tối đa 200 cặp và tổng cộng 20.000 ký tự.');
+  }
+  return {punctuation_pauses: punctuationPauses, pronunciation_dictionary: Object.fromEntries(dictionaryEntries)};
+}
+
+function restoreNarrationInputs(job) {
+  narrationText.value = job.text;
+  engineSelection.value = 'korva';
+  voiceSelection.value = job.voice_id;
+  document.querySelector('#speed').value = job.speed;
+  document.querySelector('#paragraph-pause').value = job.paragraph_pause;
+  punctuationPauseToggle.checked = Boolean(job.punctuation_pauses);
+  for (const [pauseName, defaultPause] of Object.entries(punctuationPauseDefaults)) {
+    document.querySelector(`#pause-${pauseName}`).value = job.punctuation_pauses?.[pauseName] ?? defaultPause;
+  }
+  pronunciationDictionaryInput.value = Object.entries(job.pronunciation_dictionary || {}).map(([originalSpelling, spokenSpelling]) => `${originalSpelling} = ${spokenSpelling}`).join('\n');
+  document.querySelector('#korva-options').hidden = false;
+  document.querySelector('#voxcpm-options').hidden = true;
+  updateSpeechOptionsAvailability();
+  saveSpeechOptionsDraft();
+  updateTextCount();
+  narrationText.focus();
 }
 
 function displayNarration(job) {
@@ -121,15 +199,23 @@ async function refreshLibrary() {
             watchNarration(job.id);
           }
         } else {
-          narrationText.value = job.text;
-          voiceSelection.value = job.voice_id;
-          document.querySelector('#speed').value = job.speed;
-          document.querySelector('#paragraph-pause').value = job.paragraph_pause;
-          updateTextCount();
-          narrationText.focus();
+          restoreNarrationInputs(job);
         }
       });
       libraryRow.append(jobSummary, stateTag, selectionButton);
+      if (['queued', 'running', 'completed'].includes(job.state)) {
+        const reuseButton = document.createElement('button');
+        reuseButton.type = 'button';
+        reuseButton.textContent = 'Dùng lại nội dung';
+        reuseButton.addEventListener('click', () => {
+          if (generateButton.disabled) {
+            statusMessage.textContent = 'Hãy chờ hoặc dừng bài đang tạo trước khi dùng lại nội dung.';
+            return;
+          }
+          restoreNarrationInputs(job);
+        });
+        libraryRow.append(reuseButton);
+      }
       library.append(libraryRow);
     }
   } catch (error) {
@@ -140,6 +226,11 @@ async function refreshLibrary() {
 engineSelection.addEventListener('change', () => {
   document.querySelector('#korva-options').hidden = engineSelection.value !== 'korva';
   document.querySelector('#voxcpm-options').hidden = engineSelection.value !== 'voxcpm';
+  updateSpeechOptionsAvailability();
+});
+document.querySelector('#speech-options').addEventListener('input', () => {
+  updateSpeechOptionsAvailability();
+  saveSpeechOptionsDraft();
 });
 narrationText.addEventListener('input', updateTextCount);
 document.querySelector('#example').addEventListener('click', async () => {
@@ -186,10 +277,11 @@ narrationForm.addEventListener('submit', async event => {
   generateButton.disabled = true;
   try {
     if (engineSelection.value === 'korva') {
+      const speechOptions = parseSpeechOptions();
       const job = await fetchJson('/api/narrations', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({text: narrationText.value, voice_id: voiceSelection.value,
-          speed: Number(document.querySelector('#speed').value), paragraph_pause: Number(document.querySelector('#paragraph-pause').value), seed: 42}),
+          speed: Number(document.querySelector('#speed').value), paragraph_pause: Number(document.querySelector('#paragraph-pause').value), seed: 42, ...speechOptions}),
       });
       displayNarration(job);
       refreshLibrary();
@@ -225,6 +317,17 @@ narrationForm.addEventListener('submit', async event => {
 
 async function initializeWorkspace() {
   try { narrationText.value = localStorage.getItem('viet-voice-draft') || ''; } catch (_) {}
+  try {
+    const savedOptions = JSON.parse(localStorage.getItem('viet-voice-speech-options') || 'null');
+    if (savedOptions) {
+      punctuationPauseToggle.checked = savedOptions.enabled === true;
+      pronunciationDictionaryInput.value = typeof savedOptions.dictionaryText === 'string' ? savedOptions.dictionaryText : '';
+      for (const [pauseName, defaultPause] of Object.entries(punctuationPauseDefaults)) {
+        document.querySelector(`#pause-${pauseName}`).value = savedOptions.pauseInputs?.[pauseName] ?? defaultPause;
+      }
+    }
+  } catch (_) {}
+  updateSpeechOptionsAvailability();
   updateTextCount();
   try {
     const health = await fetchJson('/api/health');

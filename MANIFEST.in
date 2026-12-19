@@ -1,0 +1,5 @@
+include config/narration.json
+include requirements.txt
+include README.md
+include LICENSE
+include THIRD_PARTY_NOTICES.md
