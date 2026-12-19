@@ -1,4 +1,4 @@
 -r requirements.txt
 voxcpm==2.0.3
-torch==2.7.1
+torch==2.13.0
 torchaudio==2.7.1
