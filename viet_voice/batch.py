@@ -176,10 +176,16 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
     for index, sentence in enumerate(sentences):
         sentence_id = f"{index + 1:04d}"
         sentence_text = sentence
+        input_metadata = {}
         if isinstance(sentence, dict):
-            if set(sentence) != {"id", "text"}:
-                raise ValueError("Mỗi object câu chỉ nhận id và text.")
+            if "id" not in sentence or "text" not in sentence:
+                raise ValueError("Mỗi object câu cần có id và text.")
             sentence_id, sentence_text = sentence["id"], sentence["text"]
+            try:
+                extra_fields = {key: value for key, value in sentence.items() if key not in ("id", "text")}
+                input_metadata = json.loads(json.dumps(extra_fields, ensure_ascii=False, allow_nan=False))
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Câu {sentence_id}: metadata phải là dữ liệu JSON hợp lệ.") from exc
         if not isinstance(sentence_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", sentence_id):
             raise ValueError("ID chỉ nhận chữ ASCII, số, _ và -, tối đa 64 ký tự.")
         if sentence_id.upper() in ["CON", "PRN", "AUX", "NUL", *[f"COM{number}" for number in range(1, 10)], *[f"LPT{number}" for number in range(1, 10)]]:
@@ -189,7 +195,7 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
         if not isinstance(sentence_text, str) or not sentence_text.strip() or len(sentence_text) > 20000:
             raise ValueError("Mỗi câu cần 1–20.000 ký tự.")
         sentence_ids.append(sentence_id.casefold())
-        prepared_sentences.append((sentence_id, sentence_text))
+        prepared_sentences.append((sentence_id, sentence_text, input_metadata))
     output_directory = Path(output_directory).resolve()
     output_directory.mkdir(parents=True, exist_ok=True)
     if low_priority:
@@ -218,7 +224,7 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
                          "engine_fingerprint": engine_fingerprint, "preset": speech.NARRATION_PRESET}
         audio_configuration = {key: value for key, value in configuration.items() if key != "pronunciation_dictionary"}
         results = []
-        for sentence_id, sentence_text in prepared_sentences:
+        for sentence_id, sentence_text, input_metadata in prepared_sentences:
             sentence_started_at = time.monotonic()
             effective_seed = (seed + int.from_bytes(hashlib.sha256(sentence_id.encode("utf-8")).digest()[:4], "big")) % 2**32
             synthesis_text = speech.apply_pronunciation_dictionary(sentence_text, pronunciation_dictionary)
@@ -272,6 +278,7 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
                 temporary_paths.append(temporary_audio)
                 temporary_audio.write_bytes(audio_bytes)
             metadata.update({"text": sentence_text, "text_goc": sentence_text, "text_doc": spoken_text,
+                             "input_metadata": input_metadata,
                              "effective_seed": effective_seed, "configuration": configuration, "cache_key": cache_key})
             temporary_metadata = output_directory / f".{sentence_id}.{uuid.uuid4().hex}.json.tmp"
             temporary_paths.append(temporary_metadata)
@@ -279,7 +286,7 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
             os.replace(temporary_metadata, metadata_path)
             if not cached:
                 os.replace(temporary_audio, audio_path)
-            result = {**metadata, "file": str(audio_path), "path": str(audio_path), "dur": metadata["duration_seconds"],
+            result = {**input_metadata, **metadata, "file": str(audio_path), "path": str(audio_path), "dur": metadata["duration_seconds"],
                       "cached": cached, "elapsed_seconds": time.monotonic() - sentence_started_at}
             results.append(result)
             if progress_callback:

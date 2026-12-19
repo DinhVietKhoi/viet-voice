@@ -65,10 +65,10 @@ The dictionary accepts one `Original spelling = Spoken spelling` pair per line. 
 Install into a Python 3.11/3.12 pipeline environment, then call from any working directory:
 
 ```sh
-python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git@v0.2.0"
+python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git@v0.2.1"
 ```
 
-This requires the published `v0.2.0` tag. The pip package supports **batch/Python API** usage; clone or download the repository for the complete Studio, frontend assets, samples, and training page. Run:
+This requires the published `v0.2.1` tag. The pip package supports **batch/Python API** usage; clone or download the repository for the complete Studio, frontend assets, samples, and training page. Run:
 
 ```sh
 python -m viet_voice.batch --in loi.json --out am-thanh/giong --dict phat-am.json --voice huu_dat --speed 0.94 --seed 42 --sample-rate 48000
@@ -93,6 +93,8 @@ Omit `--dict` if unnecessary. Optional `--pauses pauses.json` enables clause spl
 ```
 
 Each sentence produces a separate WAV. JSON results contain `id`, `path`, `dur` (seconds), `text_goc` (original), `text_doc` (spoken), `sample_rate`, and cache status. Matching text, voice, and settings reuse an existing valid WAV; changed settings produce matching new output. Seeds are stable per ID rather than sentence position. Keep the original text for subtitles. See `python -m viet_voice.batch --help`. This runs the existing model, not training.
+
+Only `id` and `text` are required. Extra fields are metadata, not per-item voice or speed controls. Extra input fields such as `sec` and `dur` are accepted, copied to the result when they do not collide with system fields, and always preserved in `input_metadata`. Result `dur` is the actual WAV duration; an input duration remains at `input_metadata.dur`. Metadata-only changes reuse cached audio.
 
 Python API:
 

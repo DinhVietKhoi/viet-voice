@@ -55,6 +55,41 @@ class BatchTests(unittest.TestCase):
         self.run_batch(["Một."], speed=1)
         self.assertEqual(len(self.calls), 3)
 
+    def test_extra_input_fields_survive_without_overriding_audio_results(self):
+        sentence = {"id": "scene-1", "text": "Ngoại chờ.", "sec": 7, "dur": 99,
+                    "path": "foreign.wav", "cached": "untrusted", "configuration": {"voice_id": "wrong"},
+                    "scene": {"location": "river"}}
+        original_sentence = json.loads(json.dumps(sentence))
+        result = self.run_batch([sentence])[0]
+        self.assertEqual(result["sec"], 7)
+        self.assertEqual(result["scene"], {"location": "river"})
+        self.assertAlmostEqual(result["dur"], .1)
+        self.assertNotEqual(result["path"], "foreign.wav")
+        self.assertFalse(result["cached"])
+        self.assertEqual(result["configuration"]["voice_id"], "huu_dat")
+        self.assertEqual(result["input_metadata"]["dur"], 99)
+        self.assertEqual(sentence, original_sentence)
+        sentence["sec"] = 8
+        sentence["scene"]["location"] = "home"
+        cached = self.run_batch([sentence])[0]
+        self.assertTrue(cached["cached"])
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(cached["sec"], 8)
+        self.assertEqual(cached["scene"]["location"], "home")
+        self.assertEqual(result["scene"]["location"], "river")
+        stored = json.loads((Path(self.storage.name) / "batch-result.json").read_text(encoding="utf-8"))
+        self.assertEqual(stored[0], cached)
+
+    def test_missing_required_fields_and_non_json_metadata_fail_before_synthesis(self):
+        invalid_inputs = [{"text": "Thiếu ID"}, {"id": "missing-text"},
+                          {"id": "invalid", "text": "A", "sec": float("nan")},
+                          {"id": "invalid", "text": "A", "scene": object()}]
+        for item in invalid_inputs:
+            with self.subTest(item=item), self.assertRaises(ValueError):
+                self.run_batch([item])
+        self.assertEqual(self.calls, [])
+        self.assertEqual(list(Path(self.storage.name).iterdir()), [])
+
     def test_rejects_path_duplicates_collisions_and_foreign_lock(self):
         for sentences in ([{"id": "../x", "text": "a"}], [{"id": "a", "text": "a"}, {"id": "A", "text": "b"}]):
             with self.assertRaises(ValueError):

@@ -65,10 +65,10 @@ Từ điển nhận từng dòng `Chữ gốc = Cách đọc`. Ví dụ thử `Q
 Có thể cài batch vào môi trường Python 3.11/3.12 của pipeline rồi gọi từ bất kỳ thư mục nào:
 
 ```sh
-python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git@v0.2.0"
+python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git@v0.2.1"
 ```
 
-Lệnh trên cần tag `v0.2.0` đã được phát hành. Gói pip phục vụ **batch/Python API**; để dùng Studio đầy đủ (HTML, mẫu nghe và trang training), clone hoặc tải ZIP rồi chạy theo hướng dẫn phía trên. Trong môi trường đã cài, chạy:
+Lệnh trên cần tag `v0.2.1` đã được phát hành. Gói pip phục vụ **batch/Python API**; để dùng Studio đầy đủ (HTML, mẫu nghe và trang training), clone hoặc tải ZIP rồi chạy theo hướng dẫn phía trên. Trong môi trường đã cài, chạy:
 
 ```sh
 python -m viet_voice.batch --in loi.json --out am-thanh/giong --dict phat-am.json --voice huu_dat --speed 0.94 --seed 42 --sample-rate 48000
@@ -93,6 +93,8 @@ Tệp `pauses.json` (chỉ khi muốn thêm khoảng lặng bằng cách tách v
 ```
 
 Bỏ `--dict` khi không thay cách đọc. Muốn chèn khoảng lặng tách vế, thêm `--pauses pauses.json` với cấu hình ví dụ phía trên; mặc định giữ cách ngắt tự nhiên. Mỗi câu xuất một WAV; kết quả JSON gồm `id`, `path`, `dur` (giây), `text_goc`, `text_doc`, `sample_rate` và trạng thái dùng lại cache. Seed được gắn ổn định theo ID, không theo vị trí câu. Chạy lại cùng nội dung, giọng và cấu hình sẽ dùng lại WAV hợp lệ đã có, thay cấu hình sẽ tạo kết quả tương ứng. Giữ JSON gốc cho phụ đề. Xem thêm `python -m viet_voice.batch --help`; đây là tạo giọng từ model có sẵn, không phải training.
+
+Input chỉ bắt buộc `id` và `text`; có thể giữ các khóa phụ như `sec`, `dur`. Các khóa phụ chỉ là metadata, không điều khiển giọng hoặc tốc độ. Khóa phụ được chép sang kết quả khi không trùng trường hệ thống và luôn được giữ trong `input_metadata`. `dur` của kết quả là thời lượng WAV thực tế; thời lượng dự kiến từ input nằm ở `input_metadata.dur`. Đổi metadata không làm tạo lại audio.
 
 Gọi trong Python:
 
