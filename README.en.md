@@ -1,0 +1,72 @@
+# Viet Voice — Vietnamese Speech Studio
+
+[Tiếng Việt](README.md) · [Windows guide](WINDOWS.md) · [Contributing](CONTRIBUTING.md)
+
+A local Vietnamese text-to-speech app. The default **KorvaTTS CPU** runtime offers 10 preset voices, with **Hữu Đạt** selected initially. Speech generation does not require a GPU or PyTorch.
+
+![Viet Voice Studio](docs/studio.jpg)
+
+## Features
+
+- Narrations up to **20,000 characters**, with chunk-based progress.
+- Background queue, cancellation after the current chunk, and page reload recovery.
+- In-browser playback, a persistent local library, and **WAV/TXT** downloads.
+- Speed and pause controls.
+- A separate `/studio` page for hardware checks, experiment status, and dataset preparation.
+
+[Listen to the Hữu Đạt baseline](evaluation/long-form/huu_dat.wav) · [Sample text](evaluation/long-form/text.txt)
+
+The sample uses the existing model; it is **not a fine-tuned model produced by this project**. Pronunciation and delivery vary with the text. Listen before using a long narration.
+
+## Quick start
+
+Install **64-bit Python 3.11 or 3.12**. Internet access is needed to install dependencies and download model weights on first use. Weights are not included. Input text and generated audio are processed locally rather than sent to a hosted TTS service.
+
+### Windows
+
+1. Download and extract the [source ZIP](https://github.com/DinhVietKhoi/viet-voice/archive/refs/heads/main.zip), or clone the repository.
+2. Install [Python with Python Launcher](https://www.python.org/downloads/).
+3. Run `cai-dat-windows.bat`, then `mo-cong-cu-windows.bat`.
+4. Open [http://127.0.0.1:8765](http://127.0.0.1:8765/).
+
+Real CPU generation and playback were tested on Windows 11 with Python 3.12. The double-click installer has not been tested across Windows machines. See [WINDOWS.md](WINDOWS.md) for troubleshooting in Vietnamese.
+
+### Linux / macOS
+
+With Python 3.11 or 3.12 installed:
+
+```sh
+git clone https://github.com/DinhVietKhoi/viet-voice.git
+cd viet-voice
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn backend.app:app --host 127.0.0.1 --port 8765
+```
+
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765/). The current release has not been tested on Linux or macOS. On macOS, `bash start.command` is also available after installing [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+## Operation and limits
+
+Separate paragraphs with blank lines. Keep the server running while generating; closing the browser tab does not cancel the job. Stop the server with Ctrl+C.
+
+Generated files are stored in the Git-ignored `local-data/` directory. Completed items survive a restart; unfinished jobs are marked interrupted. Run only **one server per data directory**.
+
+This is a local app with **no authentication or access controls**. Keep the default `127.0.0.1` binding and do not expose its port directly to the Internet. See [SECURITY.md](SECURITY.md).
+
+## Training status
+
+The default voice remains the **original KorvaTTS Hữu Đạt**. A separate VieNeu v3 Turbo LoRA smoke test completed **3 optimizer steps** and saved an adapter. This verifies a small technical training path, not improved speech quality. It does not modify Hữu Đạt and is not used by the app. See [training documentation](training/vieneu/README.md).
+
+Training requires suitable recordings, matching transcripts, recording-session metadata, and appropriate usage rights. Keep personal recordings, consent evidence, and checkpoints out of Git. The complete dataset-to-merged-model pipeline has not been validated end to end on a sufficient real dataset.
+
+VoxCPM2 is an optional experiment installed separately through `requirements-voxcpm.txt`; it is not part of the default CPU runtime and has not been tested on Windows in this release. Style prompts do not guarantee a particular delivery.
+
+## Validation and contributions
+
+Windows checks cover real CPU synthesis, progress, cancellation, downloads, library persistence, and a clean Python environment. Eight CPU threads were selected after comparing 2/4/8 threads on one machine. [Benchmark results](evaluation/long-form/cpu-benchmark.json) are not a naturalness score or a universal optimum.
+
+Use [Issues](https://github.com/DinhVietKhoi/viet-voice/issues) for bugs and feature requests. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [development guide](TIEP-TUC-VOI-CODEX.md).
+
+## License
+
+Original project code is available under [MIT](LICENSE). Third-party models, libraries, and assets retain their own licenses; the repository license does not replace their terms. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Model weights, personal datasets, and the experimental adapter are not included.

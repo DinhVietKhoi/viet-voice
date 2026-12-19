@@ -1,0 +1,45 @@
+diff --git a/finetune/train_lora.py b/finetune/train_lora.py
+index aa8ab61..b71cd35 100644
+--- a/finetune/train_lora.py
++++ b/finetune/train_lora.py
+@@ -40,6 +40,7 @@ from vieneu_lora.utils import safe_path
+ def parse_args():
+     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+     ap.add_argument("--data", required=True, help="train.parquet from prepare_dataset.py (or .jsonl)")
++    ap.add_argument("--eval-data", help="Independent validation parquet or JSONL; disables random row splitting")
+     ap.add_argument("--run", default="lora_run", help="run name (sub-folder of --output-dir)")
+     ap.add_argument("--output-dir", default=str(ROOT / "finetune" / "output"))
+     ap.add_argument("--base", default="pnnbao-ump/VieNeu-TTS-v3-Turbo")
+@@ -119,9 +120,15 @@ def main() -> None:
+ 
+     # ── data ──
+     rows = load_rows(safe_path(args.data))
+-    rng.shuffle(rows)
+-    n_eval = max(1, int(len(rows) * args.eval_ratio)) if len(rows) >= 20 else 0
+-    eval_rows, train_rows = rows[:n_eval], rows[n_eval:]
++    if args.eval_data:
++        train_rows = rows
++        eval_rows = load_rows(safe_path(args.eval_data))
++        if not eval_rows:
++            raise ValueError("Independent validation data is empty.")
++    else:
++        rng.shuffle(rows)
++        n_eval = max(1, int(len(rows) * args.eval_ratio)) if len(rows) >= 20 else 0
++        eval_rows, train_rows = rows[:n_eval], rows[n_eval:]
+     mk = lambda rs: V3TurboLoraDataset(rs, tokenizer, model.config, max_length=args.max_length)
+     train_ds = mk(train_rows)
+     eval_ds = mk(eval_rows) if eval_rows else None
+diff --git a/src/vieneu/_v3_turbo_engine/modeling_v3_turbo.py b/src/vieneu/_v3_turbo_engine/modeling_v3_turbo.py
+index e323576..979a4fb 100644
+--- a/src/vieneu/_v3_turbo_engine/modeling_v3_turbo.py
++++ b/src/vieneu/_v3_turbo_engine/modeling_v3_turbo.py
+@@ -155,6 +155,9 @@ class VieNeuV3TurboForTTS(PreTrainedModel):
+             self.xvec_proj = None
+         self.post_init()
+ 
++    def get_input_embeddings(self):
++        return self.text_embeddings
++
+     @property
+     def _tied_weights_keys(self) -> dict[str, str]:
+         d = {'semantic_backbone.embed_tokens.weight': 'text_embeddings.weight', 'text_lm_head.weight': 'text_embeddings.weight'}

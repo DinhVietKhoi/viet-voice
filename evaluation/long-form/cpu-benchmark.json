@@ -1,0 +1,39 @@
+{
+  "kind": "inference_cpu_benchmark_not_training",
+  "voice_id": "huu_dat",
+  "text": "Đêm ấy, tôi trở về làng khi chuyến đò cuối cùng vừa rời bến. Con đường đất chạy giữa hai hàng tre tối sẫm. Sau trận mưa chiều, mùi rơm ẩm và mùi bùn non vẫn còn phảng phất trong gió.",
+  "speed": 0.94,
+  "steps": 32,
+  "seed": 42,
+  "measurements": [
+    {
+      "num_threads": 2,
+      "generation_seconds": [
+        9.16532290000032,
+        9.150361600000906
+      ],
+      "median_seconds": 9.157842250000613,
+      "audio_seconds": 15.020226757369615
+    },
+    {
+      "num_threads": 4,
+      "generation_seconds": [
+        5.646531099999265,
+        5.594642500000191
+      ],
+      "median_seconds": 5.620586799999728,
+      "audio_seconds": 15.020226757369615
+    },
+    {
+      "num_threads": 8,
+      "generation_seconds": [
+        5.060011000001396,
+        5.06413270000121
+      ],
+      "median_seconds": 5.062071850001303,
+      "audio_seconds": 15.020226757369615
+    }
+  ],
+  "selected_threads": 8,
+  "limitations": "Two timed runs per candidate after a short warmup; hardware load can change results. No listening quality score."
+}

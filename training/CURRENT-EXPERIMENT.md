@@ -1,0 +1,28 @@
+# Thử nghiệm hiện tại — 19/12/2026
+
+Giọng mặc định là Hữu Đạt (KorvaTTS), mẫu `evaluation/long-form/huu_dat.wav` dài 83,24 giây. Mục tiêu: nam trầm ấm, rõ chữ và nhịp kể chuyện ma tự nhiên. Không dùng giảm pitch làm bằng chứng cải thiện mô hình.
+
+## Đã thực hiện
+
+- Lưu cấu hình suy luận ở `config/narration.json`: Hữu Đạt, 32 bước, speed 0.94, khoảng nghỉ giữa chunk 0.4 giây, seed 42. Đây là thông số đã tạo mẫu mặc định, không phải thông số training.
+- Đo CPU với 2, 4, 8 luồng, hai lượt tính giờ sau warmup cho mỗi cấu hình. Kết quả thực ở `evaluation/long-form/cpu-benchmark.json`; chỉ chọn nhanh nhất trong các cấu hình đã đo. Không suy từ tốc độ ra chất lượng.
+- Chọn 8 luồng: trung vị 5,06 giây cho 15,02 giây audio, so với 5,62 giây ở 4 luồng và 9,16 giây ở 2 luồng. Chưa chứng minh tối ưu tuyệt đối trên mọi độ dài hoặc tải máy.
+- Giảm gain đồng đều khi peak vượt 0.98 trước khi ghi PCM, để tránh clipping; không đổi pitch. Mẫu baseline gốc được giữ nguyên để đối chiếu.
+- Mẫu kể dài đang là mốc đánh giá và không được đưa vào dữ liệu train. Chưa có điểm nghe mù hoặc audio sau training.
+
+## Training kỹ thuật đã chạy, chưa có bản nâng chất lượng
+
+VieNeu v3 Turbo đã chạy 3 optimizer steps thật trên codec của một preset Thái Sơn (3,92 giây) được tác giả xác nhận quyền, tạo adapter và cập nhật 84 tensor LoRA B. Loss 4,5504 → 4,5344 chỉ trên một mẫu, không có validation; không suy ra chất lượng tăng. Bản chép ASR chưa được người nghe xác minh. Chi tiết ở `vieneu/smoke-result.json`, `vieneu/smoke-metrics.json` và `vieneu/README.md`.
+
+KorvaTTS 0.1.3 đang cung cấp ONNX inference. Upstream vẫn ghi voice cloning và training recipes là kế hoạch: https://github.com/dogenthq/KorvaTTS#roadmap . Không có training runner hoặc checkpoint fine-tune Hữu Đạt trong dự án này.
+
+Chưa có dataset kèm bằng chứng đồng ý được xác nhận cho thí nghiệm. Đề xuất audio Nguyễn Ngọc Ngạn trên mạng chưa phải bằng chứng cho phép đưa bản ghi vào training. Không tải thêm hoặc dùng các bản ghi đó trong thí nghiệm hiện tại. Có thể tham khảo cách kể mà không dùng bản ghi làm tập huấn luyện.
+
+VoxCPM2 là mô hình khác, không phải checkpoint Hữu Đạt; chưa kiểm chứng training vừa GPU 8 GB. Không tự chuyển mô hình rồi gọi kết quả là Hữu Đạt đã fine-tune.
+
+## Điều kiện để mở lượt training thật
+
+1. Có mô hình train được và xác minh phạm vi dùng của code, weights, dữ liệu.
+2. Có bản ghi, transcript, nguồn và bằng chứng đồng ý phù hợp; chia train/validation/test độc lập.
+3. Chạy forward/backward thật trên RTX 3060 Ti, đo VRAM rồi mới mở lượt ngắn có log và checkpoint.
+4. Nghe mù trước/sau trên cùng nội dung held-out, kiểm lỗi đọc và độ ổn định giọng. Chỉ chốt cải thiện sau đánh giá.

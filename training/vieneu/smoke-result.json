@@ -1,0 +1,21 @@
+{
+  "state": "technical_training_test_completed",
+  "training_running": false,
+  "optimizer_steps": 3,
+  "dataset_rows": 1,
+  "audio_seconds": 3.92,
+  "voice": "Thái Sơn",
+  "model_id": "pnnbao-ump/VieNeu-TTS-v3-Turbo",
+  "model_revision": "b5daee790bf7f94da74232259b4d8388dd2b80a7",
+  "peak_allocated_gib": 0.6733298301696777,
+  "elapsed_seconds": 5.59400000000096,
+  "updated_lora_B_tensors": 84,
+  "validation_performed": false,
+  "quality_improvement_proven": false,
+  "limits": [
+    "One preset utterance only; technical backward/optimizer/checkpoint test, not a quality training run.",
+    "Transcript is provisional faster-whisper medium output and has not been verified by a human.",
+    "No independent validation or held-out listening comparison; loss on this example cannot establish naturalness.",
+    "This is VieNeu Thai Son, not Korva Huu Dat. The app default remains Huu Dat."
+  ]
+}

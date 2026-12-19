@@ -1,0 +1,12 @@
+{
+  "engine": "korva",
+  "voice_id": "huu_dat",
+  "voice_name": "Hữu Đạt",
+  "speed": 0.94,
+  "total_steps": 32,
+  "silence_between_chunks": 0.4,
+  "seed": 42,
+  "num_threads": 8,
+  "selection_source": "Người dùng chọn mẫu Hữu Đạt dài 83 giây trong chat ngày 19/12/2026.",
+  "training_performed": false
+}

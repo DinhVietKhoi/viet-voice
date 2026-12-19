@@ -1,0 +1,29 @@
+name: Bug report / Báo lỗi
+description: Report a reproducible problem in the local app.
+title: "[Bug]: "
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / Môi trường
+      description: OS, Python version, revision, engine and voice. Do not include personal paths or tokens.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce / Bước tái hiện
+      description: Include a short public-safe input sentence when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result / Kết quả mong đợi và thực tế
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots / Log hoặc ảnh
+      description: Remove private text, recordings, file paths and credentials before attaching.

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Viet Voice — Training Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/studio.css">
+  <link rel="stylesheet" href="/static/workspace.css">
+  <script src="/static/studio.js" defer></script>
+  <script src="/static/long-form.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="top-inner"><div class="brand"><span class="mark">∿</span> Viet Voice <span>Training Studio</span></div><nav aria-label="Điều hướng chính"><a href="/">Tạo giọng</a><a href="/studio" aria-current="page">Training & kiểm thử</a></nav></div></header>
+  <main>
+    <div class="heading"><div><h1>Phòng thử giọng Việt</h1><p>Xem điều kiện huấn luyện và nghe audio thật đã có trong repo.</p></div><a href="/">Trang tạo giọng →</a></div>
+    <section class="panel notice"><h2>Hữu Đạt vẫn là mô hình có sẵn</h2><p>Đã có test LoRA kỹ thuật riêng với VieNeu, chưa có bằng chứng checkpoint đó đọc hay hơn. Ứng dụng giữ giọng Hữu Đạt mặc định; không tự thay bằng bản thử nghiệm.</p></section>
+    <section class="panel comparison" aria-labelledby="technical-title"><h2 id="technical-title">Lượt thử training đã chạy</h2><p id="technical-summary" class="hint">Đang đọc kết quả thật…</p><div id="technical-metrics"></div><p class="hint">Test nhỏ chỉ xác nhận backward, optimizer và lưu adapter hoạt động. Một clip, bản chép ASR chưa được người nghe xác minh; không có validation độc lập và không dùng loss này để kết luận chất lượng.</p></section>
+    <div class="studio-grid">
+      <section class="panel"><h2>Máy hiện tại</h2><p class="hint">GPU · VRAM tổng · VRAM trống · driver (đọc trực tiếp)</p><p id="gpu" role="status">Đang kiểm tra…</p><p id="runtime" class="hint"></p><button id="refresh" type="button">Kiểm tra lại</button><p id="checked" class="hint"></p></section>
+      <section class="panel"><h2>Để train một bản có thể đánh giá</h2><ul id="blockers"><li>Đang lấy trạng thái từ máy chủ…</li></ul><p class="hint">Chưa có lượt train nâng chất lượng đang chạy. Ba bản ghi FPT là mẫu đối chiếu; không tự đưa vào train và test.</p></section>
+    </div>
+    <section class="panel comparison"><h2>Nghe baseline có sẵn</h2><p class="hint">KorvaTTS · giọng Khánh Vy · tạo từ mô hình có sẵn, chưa fine-tune. Bấm Nghe để phát trực tiếp. Chưa có kết quả sau training để so sánh.</p><div id="samples"></div></section>
+    <section class="panel comparison"><h2>Chuẩn bị dữ liệu của anh</h2><p class="hint">Manifest JSONL cần audio, text, speaker_id, session_id, source và rights. Kiểm tra WAV, phát hiện trùng rồi chia train/validation theo buổi thu. Tệp gốc được giữ nguyên.</p><form id="dataset-form"><label class="description-label" for="manifest-path">Đường dẫn manifest JSONL trên máy</label><input class="description" id="manifest-path" placeholder="D:\du-lieu-giong\source.jsonl" required><label class="description-label" for="consent-path">Tệp ghi nhận quyền sử dụng</label><input class="description" id="consent-path" placeholder="D:\du-lieu-giong\quyen-su-dung.txt" required><p class="hint"><label><input type="checkbox" id="rights-confirmed" required> Tôi đã kiểm tra quyền của người nói, nội dung đọc và phạm vi huấn luyện.</label></p><button type="submit" id="prepare-dataset">Kiểm tra & tách dữ liệu</button><p id="dataset-status" class="hint" role="status">Chỉ chuẩn bị dữ liệu; chưa khởi chạy training.</p></form><pre id="dataset-result" hidden></pre><details><summary>Quy trình train sau khi có dữ liệu hợp lệ</summary><p class="hint">Pipeline riêng VieNeu hỗ trợ validation độc lập và checkpoint, cấu hình batch nhỏ cho GPU 8 GB. Chạy training/run_vieneu.py trong môi trường CUDA theo training/vieneu/README.md. Chỉ đưa vào ứng dụng sau khi nghe đối chiếu; không tự coi đây là Hữu Đạt đã fine-tune.</p></details></section>
+    <footer>Viet Voice · Preview local · Không tải audio lên dịch vụ ngoài</footer>
+  </main>
+</body>
+</html>

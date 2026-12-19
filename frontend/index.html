@@ -5,25 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tiếng Việt Studio — Tạo giọng đọc</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/workspace.css">
   <script src="/static/app.js" defer></script>
+  <script src="/static/long-form.js" defer></script>
 </head>
 <body>
-  <header class="top"><div class="top-inner"><div class="brand"><span class="mark" aria-hidden="true">∿</span> Tiếng Việt <span>Studio</span></div><span class="top-note">Không gian tạo giọng đọc</span></div></header>
+  <header class="top"><div class="top-inner"><div class="brand"><span class="mark" aria-hidden="true">∿</span> Tiếng Việt <span>Studio</span></div><nav aria-label="Điều hướng chính"><a href="/" aria-current="page">Tạo giọng</a><a href="/studio">Training & kiểm thử</a></nav></div></header>
   <main>
-    <div class="heading"><div><h1>Tạo giọng đọc</h1><p>Chuyển câu chuyện của bạn thành âm thanh tiếng Việt.</p></div><span class="local">Bản thử nghiệm</span></div>
+    <div class="heading"><div><p class="eyebrow">KHÔNG GIAN KỂ CHUYỆN</p><h1>Cho câu chuyện một giọng kể.</h1><p>Giọng Hữu Đạt mặc định. Tạo bài dài, nghe lại và lưu ngay trên máy.</p></div><span class="local" id="connection-status">Đang kết nối…</span></div>
     <form id="voice-form">
       <div class="layout">
         <section class="panel editor" aria-labelledby="text-title">
           <div class="section-head"><div><h2 id="text-title">Nội dung</h2><p>Nhập đoạn văn bạn muốn nghe.</p></div><span id="count" class="count">0 ký tự</span></div>
           <label class="sr-only" for="text">Văn bản cần đọc</label>
-          <textarea id="text" name="text" maxlength="5000" placeholder="Nhập hoặc dán nội dung vào đây…" required></textarea>
-          <div class="editor-bottom"><span>Dấu câu giúp giọng đọc ngắt nghỉ tự nhiên hơn.</span><button class="text-button" type="button" id="example">Dùng đoạn mẫu</button></div>
+          <textarea id="text" name="text" maxlength="20000" placeholder="Dán câu chuyện của anh ở đây…&#10;&#10;Xuống một dòng trống để nghỉ giữa các đoạn." required></textarea>
+          <div class="editor-bottom"><span>Tối đa 20.000 ký tự · Giữ dấu câu và chia đoạn.</span><div><button class="text-button" type="button" id="import-text">Mở TXT</button><input type="file" id="text-file" accept=".txt,text/plain" hidden><button class="text-button" type="button" id="example">Dùng đoạn mẫu</button></div></div>
         </section>
         <aside class="panel settings" aria-labelledby="voice-title">
           <div class="section-head"><div><h2 id="voice-title">Chọn giọng</h2><p>Chọn bộ máy và nghe thử kết quả.</p></div></div>
           <label class="description-label" for="engine">Bộ máy giọng nói</label>
           <select class="description" id="engine"><option value="korva">Korva — CPU, nghe nhanh</option><option value="voxcpm">VoxCPM — thử nghiệm</option></select>
-          <div id="korva-options"><label class="description-label" for="voice_id">Giọng có sẵn</label><select class="description" id="voice_id"><option value="bao_kim">Bảo Kim</option><option value="khanh_vy">Khánh Vy</option><option value="ngoc_huyen">Ngọc Huyền</option><option value="phuong_linh">Phương Linh</option><option value="quynh_nhu">Quỳnh Như</option><option value="gia_bao">Gia Bảo</option><option value="hoang_nam">Hoàng Nam</option><option value="huu_dat">Hữu Đạt</option><option value="quang_huy">Quang Huy</option><option value="thanh_phong">Thanh Phong</option></select><p class="hint">Korva dùng các giọng có sẵn. Tốc độ tạo phụ thuộc vào máy của bạn.</p></div>
+          <div id="korva-options"><label class="description-label" for="voice_id">Giọng có sẵn</label><select class="description" id="voice_id"><option value="huu_dat" selected>Hữu Đạt · Đã chọn</option><option value="hoang_nam">Hoàng Nam</option><option value="thanh_phong">Thanh Phong</option><option value="gia_bao">Gia Bảo</option><option value="quang_huy">Quang Huy</option><option value="bao_kim">Bảo Kim</option><option value="khanh_vy">Khánh Vy</option><option value="ngoc_huyen">Ngọc Huyền</option><option value="phuong_linh">Phương Linh</option><option value="quynh_nhu">Quỳnh Như</option></select><div class="voice-options"><div><label class="description-label" for="speed">Tốc độ đọc</label><input class="description" id="speed" type="number" min="0.7" max="1.3" step="0.01" value="0.94"></div><div><label class="description-label" for="paragraph-pause">Nghỉ giữa đoạn (giây)</label><input class="description" id="paragraph-pause" type="number" min="0.2" max="2" step="0.1" value="0.8"></div></div><p class="hint">Giọng gốc từ mô hình có sẵn. Tốc độ và khoảng nghỉ thay đổi nhịp đọc; không thay đổi trọng số mô hình.</p></div>
           <div id="voxcpm-options" hidden>
           <label class="description-label" for="reference_audio">Giọng tham chiếu (không bắt buộc)</label>
           <label class="upload" for="reference_audio"><span class="upload-icon" aria-hidden="true">↑</span><strong id="file-label">Chọn tệp âm thanh</strong><span id="file-hint">WAV, FLAC hoặc OGG · 1–60 giây · tối đa 20 MB</span></label>
@@ -32,14 +34,15 @@
           <div class="voice-options"><div><label class="description-label" for="voice_preset">Giọng đọc</label><select class="description" id="voice_preset"><option value="">Mặc định</option><option value="A male Vietnamese voice with a Northern accent">Nam miền Bắc</option><option value="A female Vietnamese voice with a Northern accent">Nữ miền Bắc</option><option value="A male Vietnamese voice with a Central Vietnamese accent">Nam miền Trung</option><option value="A female Vietnamese voice with a Central Vietnamese accent">Nữ miền Trung</option><option value="A male Vietnamese voice with a Southern accent">Nam miền Nam</option><option value="A female Vietnamese voice with a Southern accent">Nữ miền Nam</option></select></div><div><label class="description-label" for="style_preset">Cách đọc</label><select class="description" id="style_preset"><option value="">Mặc định</option><option value="Read clearly and steadily like a news presenter">Đọc báo</option><option value="Tell the story naturally with expressive phrasing">Kể chuyện</option><option value="Tell a suspenseful ghost story slowly with a mysterious tone">Kể chuyện ma</option><option value="Narrate with a clear and engaging documentary voice">Thuyết minh</option></select></div></div><p class="hint preset-note">Đây là mô tả thử nghiệm, không phải các giọng được huấn luyện riêng. Mô hình có thể không thể hiện đúng mọi lựa chọn.</p><label class="description-label" for="voice_description">Mô tả thêm (không bắt buộc)</label><input class="description" id="voice_description" name="voice_description" placeholder="Ví dụ: giọng nữ miền Nam, kể nhẹ nhàng">
           </div>
           <button class="primary" id="generate" type="submit"><span>Tạo giọng đọc</span><span aria-hidden="true">→</span></button>
+          <div id="job-progress" hidden><progress id="progress" max="1" value="0" aria-label="Tiến trình tạo giọng"></progress><button id="cancel-job" class="text-button" type="button">Dừng bài đang tạo</button></div>
           <p id="status" role="status" aria-live="polite">Sẵn sàng tạo giọng đọc.</p>
         </aside>
       </div>
     </form>
-    <section class="result" aria-labelledby="result-title"><div><h2 id="result-title">Bản thu của bạn</h2><p id="result-message">Âm thanh sẽ xuất hiện ở đây sau khi tạo.</p></div><div class="player" id="player" hidden><audio id="output" controls></audio><a id="download" class="download" download="giong-doc.wav">Tải WAV ↓</a></div></section>
-    <section class="panel comparison" aria-labelledby="comparison-title"><h2 id="comparison-title">Nghe và so sánh</h2><p class="hint">Ba câu mẫu cùng nội dung: người thật và AI. Đây là mẫu tham khảo, không phải đánh giá chất lượng hay kết quả huấn luyện. Bản ghi người thật: <a href="https://data.mendeley.com/datasets/k9sxg2twv4/4">FPT Open Speech Dataset</a>; bản AI: KorvaTTS, giọng Khánh Vy.</p><div id="comparison-samples"></div></section>
-    <section class="panel comparison" id="previous-section" hidden><h2>Lần tạo trước</h2><p class="hint" id="previous-description"></p><audio id="previous-output" controls></audio><p class="hint">Bản này chỉ được giữ trong trang hiện tại. Dùng cùng nội dung để so sánh công bằng hơn.</p></section>
-    <footer>Tiếng Việt Studio <span>·</span> Công cụ thử nghiệm giọng đọc</footer>
+    <section class="result" aria-labelledby="result-title"><div><h2 id="result-title">Bản thu của bạn</h2><p id="result-message">Audio hoàn tất sẽ được lưu trong thư viện bên dưới.</p></div><div class="player" id="player" hidden><audio id="output" controls preload="metadata" aria-label="Kết quả tạo giọng"></audio><div class="result-links"><a id="download" class="download" download="giong-doc.wav">Tải WAV ↓</a><a id="download-text" class="text-button">Nội dung TXT</a></div></div></section>
+    <section class="panel comparison" aria-labelledby="library-title"><div class="section-head"><div><h2 id="library-title">Thư viện của anh</h2><p>Lưu trên máy, vẫn còn khi tải lại trang. Chọn một bài để nghe.</p></div><button id="refresh-library" class="text-button" type="button">Làm mới</button></div><div id="library"><p class="hint">Đang tải thư viện…</p></div></section>
+    <div id="reference-anchor"></div>
+    <footer>Tiếng Việt Studio <span>·</span> Văn bản và kết quả được xử lý trên máy này <span>·</span> <a href="/studio">Trạng thái training</a></footer>
   </main>
 </body>
 </html>

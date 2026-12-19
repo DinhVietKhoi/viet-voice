@@ -9,3 +9,12 @@ __pycache__/
 !evaluation/so-sanh/nguoi-*.mp3
 !evaluation/so-sanh/ai-*.wav
 evaluation/results-*/
+local-data/
+training/**/*.local.json
+training/vieneu/preflight.json
+!evaluation/long-form/huu_dat.wav
+!evaluation/long-form/hoang_nam.wav
+!evaluation/long-form/thanh_phong.wav
+.env.*
+!.env.example
+.pytest_cache/
