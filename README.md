@@ -15,7 +15,7 @@ Công cụ chuyển văn bản tiếng Việt thành giọng đọc, chạy trê
 - Từ điển phát âm giữ chữ gốc cho TXT/phụ đề; CLI đọc theo lô xuất một WAV cho mỗi câu và dùng lại kết quả đã tạo.
 - Trang `/studio` kiểm tra phần cứng, xem trạng thái thử nghiệm và chuẩn bị dataset.
 
-[Nghe mẫu Hữu Đạt](evaluation/long-form/huu_dat.wav) · [Văn bản mẫu](evaluation/long-form/text.txt)
+Nghe mẫu: [Hữu Đạt](evaluation/long-form/huu_dat.wav) · [Hoàng Nam](evaluation/long-form/hoang_nam.wav) · [Thanh Phong](evaluation/long-form/thanh_phong.wav) · [Văn bản mẫu](evaluation/long-form/text.txt)
 
 Mẫu dùng model có sẵn, **không phải kết quả fine-tune của dự án**. Chất lượng ngữ điệu, tên riêng và cách ngắt câu còn tùy văn bản; nên nghe thử trước khi dùng cho nội dung dài.
 
@@ -44,7 +44,7 @@ python3 -m venv .venv
 .venv/bin/python -m backend.launch
 ```
 
-Mở [http://127.0.0.1:8765](http://127.0.0.1:8765/). Linux/macOS chưa được kiểm thử với bản phát hành hiện tại. Trên macOS cũng có thể dùng `bash start.command` sau khi cài [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Mở [http://127.0.0.1:8765](http://127.0.0.1:8765/). Trên macOS (Apple M4, Python 3.11) đã tạo audio qua API với đủ 10 giọng, chưa kiểm thử giao diện; Linux mới chạy test tự động trên CI. Trên macOS cũng có thể dùng `bash start.command` (chưa kiểm thử) sau khi cài [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ## Dùng hằng ngày
 
@@ -68,7 +68,7 @@ Có thể cài batch vào môi trường Python 3.11/3.12 của pipeline rồi g
 python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git@v0.2.1"
 ```
 
-Lệnh trên cần tag `v0.2.1` đã được phát hành. Gói pip phục vụ **batch/Python API**; để dùng Studio đầy đủ (HTML, mẫu nghe và trang training), clone hoặc tải ZIP rồi chạy theo hướng dẫn phía trên. Trong môi trường đã cài, chạy:
+Gói pip phục vụ **batch/Python API**; để dùng Studio đầy đủ (HTML, mẫu nghe và trang training), clone hoặc tải ZIP rồi chạy theo hướng dẫn phía trên. Trong môi trường đã cài, chạy:
 
 ```sh
 python -m viet_voice.batch --in loi.json --out am-thanh/giong --dict phat-am.json --voice huu_dat --speed 0.94 --seed 42 --sample-rate 48000

@@ -15,9 +15,9 @@ A local Vietnamese text-to-speech app. The default **KorvaTTS CPU** runtime offe
 - Batch CLI: one WAV per sentence, durations, and reuse of matching completed output.
 - A separate `/studio` page for hardware checks, experiment status, and dataset preparation.
 
-[Listen to the Hữu Đạt baseline](evaluation/long-form/huu_dat.wav) · [Sample text](evaluation/long-form/text.txt)
+Listen: [Hữu Đạt](evaluation/long-form/huu_dat.wav) · [Hoàng Nam](evaluation/long-form/hoang_nam.wav) · [Thanh Phong](evaluation/long-form/thanh_phong.wav) · [Sample text](evaluation/long-form/text.txt)
 
-The sample uses the existing model; it is **not a fine-tuned model produced by this project**. Pronunciation and delivery vary with the text. Listen before using a long narration.
+The samples use the existing model; they are **not from a model fine-tuned by this project**. Pronunciation and delivery vary with the text. Listen before using a long narration.
 
 ## Quick start
 
@@ -44,7 +44,7 @@ python3 -m venv .venv
 .venv/bin/python -m backend.launch
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765/). The current release has not been tested on Linux or macOS. On macOS, `bash start.command` is also available after installing [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765/). On macOS (Apple M4, Python 3.11), audio generation was tested through the API with all 10 voices; the browser interface has not been tested. Linux has only been covered by automated CI tests. On macOS, `bash start.command` (untested) is also available after installing [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ## Operation and limits
 
@@ -68,7 +68,7 @@ Install into a Python 3.11/3.12 pipeline environment, then call from any working
 python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git@v0.2.1"
 ```
 
-This requires the published `v0.2.1` tag. The pip package supports **batch/Python API** usage; clone or download the repository for the complete Studio, frontend assets, samples, and training page. Run:
+The pip package supports **batch/Python API** usage; clone or download the repository for the complete Studio, frontend assets, samples, and training page. Run:
 
 ```sh
 python -m viet_voice.batch --in loi.json --out am-thanh/giong --dict phat-am.json --voice huu_dat --speed 0.94 --seed 42 --sample-rate 48000
