@@ -12,7 +12,7 @@ import sys
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from backend import narration_jobs
 from viet_voice import speech
-from viet_voice.speech import NARRATION_PRESET, model_lock, synthesize_korva, validate_speech_options
+from viet_voice.speech import NARRATION_PRESET, model_lock, prepare_spoken_text, synthesize_korva, validate_speech_options
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +55,7 @@ class NarrationRequest(BaseModel):
     seed: int = Field(default=42, ge=0, le=2**32 - 1)
     punctuation_pauses: dict[str, float] | None = None
     pronunciation_dictionary: dict[str, str] = Field(default_factory=dict)
+    delivery_style: Literal["tu_nhien", "truyen_ma", "ke_chuyen", "tin_tuc"] = "tu_nhien"
 
     @model_validator(mode="before")
     @classmethod
@@ -125,9 +126,16 @@ def create_narration(request: NarrationRequest):
         return narration_jobs.create_job(
             narration_text, request.voice_id, request.speed, request.paragraph_pause, request.seed, synthesize_korva,
             punctuation_pauses=request.punctuation_pauses, pronunciation_dictionary=request.pronunciation_dictionary,
+            delivery_style=request.delivery_style,
         )
     except ValueError as exc:
         raise HTTPException(429, str(exc)) from exc
+
+
+@app.post("/api/reading-preview")
+def preview_reading(request: NarrationRequest):
+    spoken_text, warnings = prepare_spoken_text(request.text.strip(), request.pronunciation_dictionary)
+    return {"spoken_text": spoken_text, "warnings": warnings}
 
 
 @app.get("/api/narrations")

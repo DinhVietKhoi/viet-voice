@@ -2,7 +2,7 @@
   "engine": "korva",
   "voice_id": "huu_dat",
   "voice_name": "Hữu Đạt",
-  "speed": 0.94,
+  "speed": 1.15,
   "total_steps": 32,
   "silence_between_chunks": 0.4,
   "seed": 42,

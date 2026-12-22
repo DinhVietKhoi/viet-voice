@@ -10,6 +10,7 @@ const cancellationButton = document.querySelector('#cancel-job');
 const punctuationPauseToggle = document.querySelector('#enable-punctuation-pauses');
 const pronunciationDictionaryInput = document.querySelector('#pronunciation-dictionary');
 const punctuationPauseDefaults = {comma: 0.2, sentence: 0.5, ellipsis: 1.2, colon: 0.35, semicolon: 0.35};
+const deliveryStyleSelection = document.querySelector('#delivery-style');
 let activeJobId = null;
 let pollTimer = null;
 let referencePreviewUrl = null;
@@ -94,6 +95,7 @@ function restoreNarrationInputs(job) {
   narrationText.value = job.text;
   engineSelection.value = 'korva';
   voiceSelection.value = job.voice_id;
+  deliveryStyleSelection.value = job.delivery_style || 'tu_nhien';
   document.querySelector('#speed').value = job.speed;
   document.querySelector('#paragraph-pause').value = job.paragraph_pause;
   punctuationPauseToggle.checked = Boolean(job.punctuation_pauses);
@@ -102,6 +104,7 @@ function restoreNarrationInputs(job) {
   }
   pronunciationDictionaryInput.value = Object.entries(job.pronunciation_dictionary || {}).map(([originalSpelling, spokenSpelling]) => `${originalSpelling} = ${spokenSpelling}`).join('\n');
   document.querySelector('#korva-options').hidden = false;
+  document.querySelector('#preview-reading').hidden = false;
   document.querySelector('#voxcpm-options').hidden = true;
   updateSpeechOptionsAvailability();
   saveSpeechOptionsDraft();
@@ -225,6 +228,8 @@ async function refreshLibrary() {
 
 engineSelection.addEventListener('change', () => {
   document.querySelector('#korva-options').hidden = engineSelection.value !== 'korva';
+  document.querySelector('#preview-reading').hidden = engineSelection.value !== 'korva';
+  document.querySelector('#reading-preview').hidden = true;
   document.querySelector('#voxcpm-options').hidden = engineSelection.value !== 'voxcpm';
   updateSpeechOptionsAvailability();
 });
@@ -268,6 +273,30 @@ cancellationButton.addEventListener('click', async () => {
     statusMessage.textContent = job.message;
   } catch (error) { statusMessage.textContent = error.message; cancellationButton.disabled = false; }
 });
+document.querySelector('#preview-reading').addEventListener('click', async () => {
+  const previewSection = document.querySelector('#reading-preview');
+  const previewMessage = document.querySelector('#reading-preview-message');
+  const warningList = document.querySelector('#reading-warnings');
+  const previewText = document.querySelector('#reading-preview-text');
+  previewSection.hidden = false;
+  warningList.replaceChildren();
+  previewText.hidden = true;
+  if (!narrationText.value.trim()) { previewMessage.textContent = 'Hãy nhập nội dung cần đọc.'; return; }
+  try {
+    const preview = await fetchJson('/api/reading-preview', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text: narrationText.value, pronunciation_dictionary: parseSpeechOptions().pronunciation_dictionary}),
+    });
+    previewText.value = preview.spoken_text;
+    previewText.hidden = false;
+    previewMessage.textContent = preview.warnings.length ? `Có ${preview.warnings.length} chỗ cần xem lại:` : 'Số, ngày tháng và chữ viết tắt đã đổi thành chữ. Không có chỗ nào cần xem lại.';
+    for (const warning of preview.warnings) {
+      const warningItem = document.createElement('li');
+      warningItem.textContent = warning;
+      warningList.append(warningItem);
+    }
+  } catch (error) { previewMessage.textContent = error.message; }
+});
 document.querySelector('#refresh-library').addEventListener('click', refreshLibrary);
 
 narrationForm.addEventListener('submit', async event => {
@@ -281,7 +310,8 @@ narrationForm.addEventListener('submit', async event => {
       const job = await fetchJson('/api/narrations', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({text: narrationText.value, voice_id: voiceSelection.value,
-          speed: Number(document.querySelector('#speed').value), paragraph_pause: Number(document.querySelector('#paragraph-pause').value), seed: 42, ...speechOptions}),
+          speed: Number(document.querySelector('#speed').value), paragraph_pause: Number(document.querySelector('#paragraph-pause').value), seed: 42,
+          delivery_style: deliveryStyleSelection.value, ...speechOptions}),
       });
       displayNarration(job);
       refreshLibrary();

@@ -140,6 +140,8 @@ def fingerprint_engine(voice_id):
                 for block in iter(lambda: asset_file.read(1024 * 1024), b""):
                     fingerprint.update(block)
     fingerprint.update(Path(speech.__file__).read_bytes())
+    for module_name in ("reading_rules.py", "delivery.py"):
+        fingerprint.update(Path(speech.__file__).with_name(module_name).read_bytes())
     fingerprint.update(Path(__file__).read_bytes())
     fingerprint.update(importlib.metadata.version("korvatts").encode("utf-8"))
     fingerprint.update(json.dumps(speech.NARRATION_PRESET, sort_keys=True).encode("utf-8"))
@@ -149,7 +151,7 @@ def fingerprint_engine(voice_id):
 def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=speech.NARRATION_PRESET["speed"],
                      paragraph_pause=0.8, seed=42, punctuation_pauses=None, pronunciation_dictionary=None,
                      sample_rate=48000, threads=8, trim=True, normalize="peak", low_priority=False,
-                     progress_callback=None, synthesis_function=None, engine_fingerprint=None):
+                     delivery_style="tu_nhien", progress_callback=None, synthesis_function=None, engine_fingerprint=None):
     import soundfile as sf
 
     if not isinstance(sentences, list) or not sentences:
@@ -157,6 +159,8 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
     punctuation_pauses, pronunciation_dictionary = speech.validate_speech_options(punctuation_pauses, pronunciation_dictionary)
     if voice_id not in speech.KORVA_VOICES:
         raise ValueError("Giọng Korva không hợp lệ.")
+    if delivery_style not in speech.DELIVERY_STYLES:
+        raise ValueError("Kiểu đọc không hợp lệ.")
     import math
 
     if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not math.isfinite(speed) or not 0.7 <= speed <= 1.3:
@@ -217,7 +221,7 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
         if engine_fingerprint is None:
             engine_fingerprint = fingerprint_engine(voice_id)
         configuration = {"voice_id": voice_id, "speed": speed, "paragraph_pause": paragraph_pause, "seed": seed,
-                         "sample_rate": sample_rate,
+                         "sample_rate": sample_rate, "delivery_style": delivery_style,
                          "threads": threads, "trim": trim, "normalize": normalize,
                          "processing": {"trim_threshold_db_relative_peak": -50, "edge_padding_seconds": .05, "peak_target": .98},
                          "punctuation_pauses": punctuation_pauses, "pronunciation_dictionary": pronunciation_dictionary,
@@ -227,7 +231,7 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
         for sentence_id, sentence_text, input_metadata in prepared_sentences:
             sentence_started_at = time.monotonic()
             effective_seed = (seed + int.from_bytes(hashlib.sha256(sentence_id.encode("utf-8")).digest()[:4], "big")) % 2**32
-            synthesis_text = speech.apply_pronunciation_dictionary(sentence_text, pronunciation_dictionary)
+            synthesis_text, reading_warnings = speech.prepare_spoken_text(sentence_text, pronunciation_dictionary)
             spoken_text = synthesis_text
             if punctuation_pauses is not None:
                 spoken_text = re.sub(r"\[pause=[^\]]*s\]", " ", spoken_text)
@@ -260,7 +264,7 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
                 try:
                     audio_bytes = synthesis_function(sentence_text, voice_id, effective_seed, speed=speed, paragraph_pause=paragraph_pause,
                                                      punctuation_pauses=punctuation_pauses, pronunciation_dictionary=pronunciation_dictionary,
-                                                     num_threads=threads)
+                                                     num_threads=threads, delivery_style=delivery_style)
                 except Exception as exc:
                     raise RuntimeError(f"Câu {sentence_id}: {exc}") from exc
                 try:
@@ -278,6 +282,7 @@ def synthesize_batch(sentences, output_directory, *, voice_id="huu_dat", speed=s
                 temporary_paths.append(temporary_audio)
                 temporary_audio.write_bytes(audio_bytes)
             metadata.update({"text": sentence_text, "text_goc": sentence_text, "text_doc": spoken_text,
+                             "reading_warnings": reading_warnings,
                              "input_metadata": input_metadata,
                              "effective_seed": effective_seed, "configuration": configuration, "cache_key": cache_key})
             temporary_metadata = output_directory / f".{sentence_id}.{uuid.uuid4().hex}.json.tmp"
@@ -332,6 +337,7 @@ def main():
     parser.add_argument("--threads", type=int, default=8)
     parser.add_argument("--trim", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--normalize", choices=["peak", "none"], default="peak")
+    parser.add_argument("--style", choices=list(speech.DELIVERY_STYLES), default="tu_nhien")
     parser.add_argument("--low-priority", action="store_true")
     parser.add_argument("--log-format", choices=["json", "lines"], default="json")
     arguments = parser.parse_args()
@@ -346,7 +352,7 @@ def main():
                                        voice_id=arguments.voice, speed=arguments.speed, paragraph_pause=arguments.paragraph_pause,
                                        seed=arguments.seed, sample_rate=arguments.sample_rate,
                                        threads=arguments.threads, trim=arguments.trim, normalize=arguments.normalize,
-                                       low_priority=arguments.low_priority,
+                                       low_priority=arguments.low_priority, delivery_style=arguments.style,
                                        progress_callback=print_progress if arguments.log_format == "lines" else None,
                                        punctuation_pauses=json.loads(arguments.pauses.read_text(encoding="utf-8-sig")) if arguments.pauses else None,
                                        pronunciation_dictionary=json.loads(arguments.dictionary.read_text(encoding="utf-8-sig")) if arguments.dictionary else None)

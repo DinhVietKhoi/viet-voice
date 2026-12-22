@@ -6,7 +6,7 @@ async function loadLongFormComparison() {
   sectionHeading.textContent = 'Hữu Đạt · Mẫu giọng mặc định';
   const comparisonDescription = document.createElement('p');
   comparisonDescription.className = 'hint';
-  comparisonDescription.textContent = 'Mẫu Hữu Đạt là mốc nghe mặc định. Trang tạo giọng giữ tốc độ 0.94, có thêm tùy chọn nghỉ giữa đoạn. Đây là mô hình có sẵn; chưa có checkpoint Hữu Đạt được fine-tune.';
+  comparisonDescription.textContent = 'Mẫu Hữu Đạt là mốc nghe mặc định. Trang tạo giọng dùng tốc độ 1.15, có thêm tùy chọn nghỉ giữa đoạn. Đây là mô hình có sẵn; chưa có checkpoint Hữu Đạt được fine-tune.';
   comparisonSection.append(sectionHeading, comparisonDescription);
   const mainContent = document.querySelector('main');
   const referenceAnchor = mainContent.querySelector('#reference-anchor');

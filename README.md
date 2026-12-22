@@ -54,6 +54,12 @@ Thư viện nằm trong `local-data/` và bị loại khỏi Git. Bài đang ch�
 
 Ứng dụng dành cho sử dụng local, **không có đăng nhập hoặc phân quyền**. Giữ địa chỉ `127.0.0.1`; không mở trực tiếp cổng này ra Internet. Xem [SECURITY.md](SECURITY.md).
 
+### Luật đọc và kiểu đọc
+
+Trước khi đọc, app đổi số, tiền, ngày giờ, đơn vị, số điện thoại, số La Mã và chữ viết tắt phổ biến sang chữ, ví dụ `21/03/2026`, `37,5°C`, `UBND TP.HCM`. Bấm **Xem chữ sẽ đọc** để kiểm tra; chỗ mơ hồ như `3/4` hoặc mã lạ như `A12B` sẽ được báo. Từ điển phát âm được áp dụng trước luật đọc. TXT vẫn giữ chữ gốc.
+
+**Kiểu đọc** gồm Tự nhiên, Truyện ma, Kể chuyện và Tin tức, chỉnh khoảng nghỉ và độ lên xuống giọng của audio đã tạo; đây không phải training. Mỗi đoạn được đọc nháp tối đa 4 lượt để tránh khoảng lặng bất thường. Nên giữ tốc độ từ 1.05 trở lên: với Hữu Đạt, tốc độ 0.94 từng gây khoảng lặng dài và mất chữ.
+
 ### Ngắt nghỉ và phát âm
 
 Trong mục **Ngắt nghỉ và phát âm nâng cao · Korva**, bật **Chèn khoảng lặng bằng cách tách vế** để đặt riêng dấu phẩy, cuối câu, dấu ba chấm (`…` hoặc `...`), hai chấm và chấm phẩy. Mỗi giá trị từ 0–5 giây là khoảng lặng **thêm vào** bên cạnh ngắt nghỉ tự nhiên của model. Mặc định mục này tắt, giữ cách chia bài cũ. Khi bật, chèn `[pause=1.5s]` để nghỉ 1,5 giây (cho phép 0–10 giây); ký hiệu không được đọc thành lời. Việc chia nhỏ theo dấu câu có thể đổi ngữ điệu, nên nghe kiểm tra.
@@ -65,13 +71,13 @@ Từ điển nhận từng dòng `Chữ gốc = Cách đọc`. Ví dụ thử `Q
 Có thể cài batch vào môi trường Python 3.11/3.12 của pipeline rồi gọi từ bất kỳ thư mục nào:
 
 ```sh
-python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git@v0.2.1"
+python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git"
 ```
 
-Gói pip phục vụ **batch/Python API**; để dùng Studio đầy đủ (HTML, mẫu nghe và trang training), clone hoặc tải ZIP rồi chạy theo hướng dẫn phía trên. Trong môi trường đã cài, chạy:
+Lệnh này cài bản mới nhất trên `main`. Trên macOS và Linux, `pyworld` được build từ mã nguồn nên cần trình biên dịch C++ (Xcode Command Line Tools hoặc `build-essential`). Gói pip phục vụ **batch/Python API**; để dùng Studio đầy đủ (HTML, mẫu nghe và trang training), clone hoặc tải ZIP rồi chạy theo hướng dẫn phía trên. Trong môi trường đã cài, chạy:
 
 ```sh
-python -m viet_voice.batch --in loi.json --out am-thanh/giong --dict phat-am.json --voice huu_dat --speed 0.94 --seed 42 --sample-rate 48000
+python -m viet_voice.batch --in loi.json --out am-thanh/giong --dict phat-am.json --voice huu_dat --speed 1.15 --style truyen_ma --seed 42 --sample-rate 48000
 ```
 
 `loi.json` là danh sách `{ "id": "canh-001", "text": "Câu cần đọc." }`. Ví dụ:
@@ -105,7 +111,8 @@ results = run(
     [{"id": "canh-001", "text": "Căn nhà im lặng…"}],
     out_dir="am-thanh/giong",
     voice="huu_dat",
-    speed=0.94,
+    speed=1.15,
+    delivery_style="truyen_ma",
     sr=48000,
     dict_path="phat-am.json",
 )

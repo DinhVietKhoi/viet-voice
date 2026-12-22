@@ -54,6 +54,12 @@ Generated files are stored in the Git-ignored `local-data/` directory. Completed
 
 This is a local app with **no authentication or access controls**. Keep the default `127.0.0.1` binding and do not expose its port directly to the Internet. See [SECURITY.md](SECURITY.md).
 
+### Reading rules and delivery styles
+
+Numbers, money, dates, times, units, phone numbers, Roman numerals and common abbreviations are expanded into Vietnamese words before synthesis. Use **Xem chữ sẽ đọc** to check the result; ambiguous tokens such as `3/4` and unknown codes such as `A12B` are reported. The pronunciation dictionary is applied before these rules. TXT downloads keep the original text.
+
+**Kiểu đọc** (natural, ghost story, storytelling, news) adjusts pauses and pitch movement of generated audio; it is not training. Each chunk gets up to 4 draft takes to avoid abnormal silences. Keep the speed at 1.05 or above: with Hữu Đạt, 0.94 caused long silences and dropped words.
+
 ### Pauses and pronunciation
 
 Expand **Ngắt nghỉ và phát âm nâng cao · Korva**. Punctuation silence is off by default, preserving the model's natural delivery. Enabling **Chèn khoảng lặng bằng cách tách vế** splits clauses and inserts additional silence for commas, sentence endings, ellipses (`…` / `...`), colons, and semicolons. Values range from 0–5 seconds. This may make the voice sound disconnected; listen before using it. When enabled, `[pause=1.5s]` inserts 1.5 seconds of silence (0–10 seconds) without speaking the marker.
@@ -65,13 +71,13 @@ The dictionary accepts one `Original spelling = Spoken spelling` pair per line. 
 Install into a Python 3.11/3.12 pipeline environment, then call from any working directory:
 
 ```sh
-python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git@v0.2.1"
+python -m pip install "git+https://github.com/DinhVietKhoi/viet-voice.git"
 ```
 
-The pip package supports **batch/Python API** usage; clone or download the repository for the complete Studio, frontend assets, samples, and training page. Run:
+This installs the latest `main`. On macOS and Linux, `pyworld` builds from source and needs a C++ compiler (Xcode Command Line Tools or `build-essential`). The pip package supports **batch/Python API** usage; clone or download the repository for the complete Studio, frontend assets, samples, and training page. Run:
 
 ```sh
-python -m viet_voice.batch --in loi.json --out am-thanh/giong --dict phat-am.json --voice huu_dat --speed 0.94 --seed 42 --sample-rate 48000
+python -m viet_voice.batch --in loi.json --out am-thanh/giong --dict phat-am.json --voice huu_dat --speed 1.15 --style truyen_ma --seed 42 --sample-rate 48000
 ```
 
 Input `loi.json`:
@@ -105,7 +111,8 @@ results = run(
     [{"id": "scene-001", "text": "Căn nhà im lặng…"}],
     out_dir="audio/voice",
     voice="huu_dat",
-    speed=0.94,
+    speed=1.15,
+    delivery_style="truyen_ma",
     sr=48000,
     dict_path="phat-am.json",
 )

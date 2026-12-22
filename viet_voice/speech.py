@@ -8,6 +8,9 @@ import threading
 import unicodedata
 from pathlib import Path
 
+from viet_voice.delivery import DELIVERY_STYLES, apply_delivery_style, find_pauses
+from viet_voice.reading_rules import apply_reading_rules
+
 ROOT = Path(__file__).resolve().parent.parent
 PRESET_PATH = ROOT / "config" / "narration.json"
 if not PRESET_PATH.is_file():
@@ -72,6 +75,10 @@ def apply_pronunciation_dictionary(text, pronunciation_dictionary):
         lambda match: replacements[match.lastgroup], part) for part in text_parts)
 
 
+def prepare_spoken_text(text, pronunciation_dictionary):
+    return apply_reading_rules(apply_pronunciation_dictionary(text, pronunciation_dictionary))
+
+
 def build_narration_chunks(text, paragraph_pause, punctuation_pauses, chunk_text):
     if punctuation_pauses is None:
         chunks = []
@@ -125,9 +132,29 @@ def build_narration_chunks(text, paragraph_pause, punctuation_pauses, chunk_text
     return chunks
 
 
+TAKE_LIMIT = 4
+DRAFT_STEPS = 8
+LONGEST_NATURAL_PAUSE = 0.8
+
+
+def choose_take_seed(model, text, voice_id, speed, seed):
+    best_seed, shortest_pause = seed, math.inf
+    for take in range(TAKE_LIMIT):
+        take_seed = (seed + take * 1_000_003) % 2**32
+        draft, _ = model.synthesize(text, voice=voice_id, lang="vi", total_steps=DRAFT_STEPS, speed=speed, seed=take_seed)
+        pauses = find_pauses(draft.reshape(-1), model.sample_rate)
+        longest_pause = max(((end - start) / model.sample_rate for start, end in pauses), default=0.0)
+        if longest_pause < shortest_pause:
+            best_seed, shortest_pause = take_seed, longest_pause
+        if longest_pause <= LONGEST_NATURAL_PAUSE:
+            break
+    return best_seed
+
+
 def synthesize_korva(text: str, voice_id: str, seed: int, *, progress_callback=None,
                      speed: float = NARRATION_PRESET["speed"], paragraph_pause: float = 0.8,
-                     punctuation_pauses=None, pronunciation_dictionary=None, num_threads=None) -> bytes:
+                     punctuation_pauses=None, pronunciation_dictionary=None, num_threads=None,
+                     delivery_style: str = "tu_nhien") -> bytes:
     import numpy as np
     import soundfile as sf
 
@@ -139,6 +166,8 @@ def synthesize_korva(text: str, voice_id: str, seed: int, *, progress_callback=N
     punctuation_pauses, pronunciation_dictionary = validate_speech_options(punctuation_pauses, pronunciation_dictionary)
     if voice_id not in KORVA_VOICES:
         raise ValueError("Giọng Korva không hợp lệ.")
+    if delivery_style not in DELIVERY_STYLES:
+        raise ValueError("Kiểu đọc không hợp lệ.")
     if not isinstance(text, str) or not text.strip() or len(text) > 20000:
         raise ValueError("Văn bản cần 1–20.000 ký tự.")
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2**32 - 1:
@@ -147,9 +176,9 @@ def synthesize_korva(text: str, voice_id: str, seed: int, *, progress_callback=N
         raise ValueError("Tốc độ phải từ 0,7 đến 1,3.")
     if isinstance(paragraph_pause, bool) or not isinstance(paragraph_pause, (int, float)) or not math.isfinite(paragraph_pause) or not 0.2 <= paragraph_pause <= 2:
         raise ValueError("Khoảng nghỉ đoạn phải từ 0,2 đến 2 giây.")
-    spoken_text = apply_pronunciation_dictionary(text, pronunciation_dictionary)
-    if len(spoken_text) > 20000:
+    if len(apply_pronunciation_dictionary(text, pronunciation_dictionary)) > 20000:
         raise ValueError("Văn bản sau khi áp dụng từ điển vượt 20.000 ký tự.")
+    spoken_text, _ = prepare_spoken_text(text, pronunciation_dictionary)
     with model_lock:
         if korva_model is None or korva_model_threads != num_threads:
             from korvatts import TTS
@@ -167,13 +196,15 @@ def synthesize_korva(text: str, voice_id: str, seed: int, *, progress_callback=N
             progress_callback(0, len(narration_chunks))
         audio_pieces = []
         for chunk_index, (narration_chunk, pause_before) in enumerate(narration_chunks):
+            take_seed = choose_take_seed(korva_model, narration_chunk, voice_id, speed, (seed + chunk_index) % 2**32)
             chunk_audio, _ = korva_model.synthesize(
                 narration_chunk, voice=voice_id, lang="vi", total_steps=NARRATION_PRESET["total_steps"],
-                speed=speed, seed=(seed + chunk_index) % 2**32,
+                speed=speed, seed=take_seed,
             )
             chunk_audio = np.asarray(chunk_audio, dtype=np.float32).reshape(-1)
             if not len(chunk_audio) or not np.isfinite(chunk_audio).all():
                 raise ValueError("Mô hình trả về âm thanh rỗng hoặc không hợp lệ.")
+            chunk_audio = apply_delivery_style(chunk_audio, korva_model.sample_rate, delivery_style)
             if audio_pieces and pause_before:
                 audio_pieces.append(np.zeros(int(pause_before * korva_model.sample_rate), dtype=np.float32))
             audio_pieces.append(chunk_audio)
