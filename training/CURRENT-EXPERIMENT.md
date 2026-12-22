@@ -1,10 +1,28 @@
-# Thử nghiệm hiện tại — 19/12/2026
+# Thử nghiệm hiện tại: 22/12/2026
+
+## Làm tiếp từ đây (máy RTX 3060 Ti)
+
+Mục tiêu: đọc đúng chữ, đúng nhịp, kể theo thể loại. Học **cách kể** từ người thật, không bắt chước giọng của ai.
+
+Đã xong:
+- Tốc độ mặc định đổi từ 0.94 sang 1.15. Đo 40 câu, giọng Hữu Đạt, cho Whisper chép lại: từ lệch giảm từ 11,3% xuống 4,4%, từ bị nuốt từ 25 xuống 0. Tốc độ được chọn trên chính 40 câu này nên cần đo lại trên câu mới.
+- Có luật đọc số, ngày, đơn vị, viết tắt; có kiểu đọc Truyện ma, Kể chuyện, Tin tức; mỗi đoạn đọc nháp tối đa 4 lượt.
+- VoxCPM2 chưa train đọc tiếng Việt được (thử 4 đoạn ngắn, bản 8-bit trên Mac). Chưa so sánh nghe.
+
+Làm tiếp:
+1. `python training/build_dataset.py`: tải 12 video YODAS2 (CC BY 3.0), cắt đoạn 3-14 giây, chép lời vào `local-data/train/labels.jsonl`. Cần `faster-whisper` và CUDA trong môi trường training riêng; ngắt giữa chừng thì chạy lại sẽ làm tiếp. Lời chép là của máy, phải nghe kiểm trước khi train.
+2. Bỏ đoạn `logprob` thấp, lẫn nhạc hoặc nhiều người nói.
+3. Chạy VoxCPM2 trên GPU, rồi thử LoRA vài bước với `batch_size: 1` và `max_batch_tokens` nhỏ, đo VRAM. Hướng dẫn upstream ước tính LoRA cần khoảng 20 GB ở batch 16; **chưa biết 8 GB có đủ không**. Lưu ý `voxcpm` 2.0.3 lỗi khi import với PyTorch mới nhất, chạy được với PyTorch 2.8.0 (kiểm trên Mac).
+4. Dữ liệu đang rất lệch: chạy ngày 22/12 được 668 đoạn, truyện ma 295/297 đoạn là của một người, kể chuyện 94/101 đoạn là của một người. Các video có nhạc nền chỉ cắt được 0-3 đoạn vì không tìm ra khoảng lặng; muốn dùng thì phải tách nhạc trước. Thêm người hoặc cân bằng số đoạn trước khi train thật, nếu không model sẽ nhái giọng người đó.
+5. Kiểu Truyện ma còn đều giọng: người kể chuyên nghiệp có độ lệch cao độ khoảng 5,8-7,3 nửa cung, app hiện 4,25. Thử tăng `phrase_pitch` / `syllable_pitch` và nới giới hạn trong `viet_voice/delivery.py`, chỉ giữ mức chưa làm sai thêm dấu.
+
+## Mốc trước đó: 19/12/2026
 
 Giọng mặc định là Hữu Đạt (KorvaTTS), mẫu `evaluation/long-form/huu_dat.wav` dài 83,24 giây. Mục tiêu: nam trầm ấm, rõ chữ và nhịp kể chuyện ma tự nhiên. Không dùng giảm pitch làm bằng chứng cải thiện mô hình.
 
 ## Đã thực hiện
 
-- Lưu cấu hình suy luận ở `config/narration.json`: Hữu Đạt, 32 bước, speed 0.94, khoảng nghỉ giữa chunk 0.4 giây, seed 42. Đây là thông số đã tạo mẫu mặc định, không phải thông số training.
+- Lưu cấu hình suy luận ở `config/narration.json`: Hữu Đạt, 32 bước, speed 0.94 (nay là 1.15), khoảng nghỉ giữa chunk 0.4 giây, seed 42. Đây là thông số đã tạo mẫu mặc định, không phải thông số training.
 - Đo CPU với 2, 4, 8 luồng, hai lượt tính giờ sau warmup cho mỗi cấu hình. Kết quả thực ở `evaluation/long-form/cpu-benchmark.json`; chỉ chọn nhanh nhất trong các cấu hình đã đo. Không suy từ tốc độ ra chất lượng.
 - Chọn 8 luồng: trung vị 5,06 giây cho 15,02 giây audio, so với 5,62 giây ở 4 luồng và 9,16 giây ở 2 luồng. Chưa chứng minh tối ưu tuyệt đối trên mọi độ dài hoặc tải máy.
 - Giảm gain đồng đều khi peak vượt 0.98 trước khi ghi PCM, để tránh clipping; không đổi pitch. Mẫu baseline gốc được giữ nguyên để đối chiếu.
