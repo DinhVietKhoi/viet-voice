@@ -104,11 +104,11 @@ def read_finished_labels(labels_path):
     return {label["audio"] for label in labels}
 
 
-def transcribe_clips(rows, clip_dir, labels_path, device):
+def transcribe_clips(rows, clip_dir, labels_path, device, whisper_model):
     from faster_whisper import WhisperModel
 
     finished = read_finished_labels(labels_path)
-    model = WhisperModel("large-v3-turbo", device=device, compute_type="int8" if device == "cpu" else "float16")
+    model = WhisperModel(whisper_model, device=device, compute_type="int8" if device == "cpu" else "float16")
     with labels_path.open("a", encoding="utf-8") as labels_file:
         for row in rows:
             if row["audio"] in finished:
@@ -127,6 +127,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("local-data/train"))
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--skip-transcribe", action="store_true")
+    parser.add_argument("--whisper-model", default="large-v3-turbo", help="Tên model faster-whisper hoặc thư mục đã tải")
     arguments = parser.parse_args()
     source_dir, clip_dir = arguments.out / "source", arguments.out / "clips"
     source_dir.mkdir(parents=True, exist_ok=True)
@@ -136,7 +137,8 @@ def main():
     (arguments.out / "clips.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Tổng {len(rows)} đoạn")
     if not arguments.skip_transcribe:
-        transcribe_clips(rows, clip_dir, arguments.out / "labels.jsonl", arguments.device)
+        transcribe_clips(rows, clip_dir, arguments.out / "labels.jsonl", arguments.device,
+                         arguments.whisper_model)
 
 
 if __name__ == "__main__":

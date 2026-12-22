@@ -1,5 +1,20 @@
 # Thử nghiệm hiện tại: 22/12/2026
 
+## Trạng thái 22/12 tối (máy Windows RTX 3060 Ti 8 GB)
+
+Đã chạy được trọn vòng trên GPU 8 GB:
+- Môi trường `.venv-train/` (Python 3.11, torch 2.8.0+cu128, voxcpm 2.0.3, faster-whisper). Trên Windows phải thêm `.venv-train/Lib/site-packages/torch/lib` vào `PATH` (Whisper cần `cublas64_12.dll`). `huggingface_hub` bị treo khi tải trên máy này nên tải bằng curl vào `local-data/VoxCPM2/` và `local-data/whisper-turbo/`. Mã upstream ở `local-data/voxcpm-src/`, tag 2.0.3.
+- Dataset: đủ 668 đoạn có lời chép. `training/filter_labels.py` lọc theo logprob ≥ -0.5, 8-22 ký tự/giây, tối đa 60 đoạn mỗi video, còn 361 đoạn (tin tức 236, kể chuyện 65, truyện ma 60). `prepare.py` chia theo video: train 323, val 38. Vẫn lệch, truyện ma và kể chuyện gần như chỉ có một người mỗi loại.
+- Đọc thử VoxCPM2 gốc bằng tiếng Việt: VRAM đỉnh 5,3 GB, khoảng 1,3-1,6 giây chạy cho 1 giây audio, `optimize=False`. Mẫu ở `local-data/smoke/base_*.wav`, chưa có người nghe.
+- Upstream train LoRA để model ở fp32, cần khoảng 9 GB nên không vừa card. `training/voxcpm_lora_lowvram.py` đổi các Linear đóng băng sang bf16 (1,74 tỉ tham số) và bật gradient checkpointing cho mỗi `MiniCPMDecoderLayer`. Không checkpointing: VRAM tràn khoảng 5,9 GB sang RAM chung, 40 giây mỗi bước. Có checkpointing: khoảng 10 giây mỗi bước (batch 1 × accum 4, `max_batch_tokens` 1024), loss khớp đúng từng số với lượt không checkpointing. VRAM vẫn sát trần 7,9 GB, đôi lúc tràn khoảng 2 GB.
+- Train thử 20 bước lưu được checkpoint. Nạp lại để đọc thì phải truyền `LoRAConfig` từ `lora_config.json` (mặc định r=8 sẽ lệch kích thước). Mẫu ở `local-data/smoke/lora20_*.wav`.
+- `training/run1.local.yaml` (300 bước, validation mỗi 100 bước, lưu mỗi 25 bước) CHƯA chạy xong. Lượt đầu tới bước 90 (loss/diff train từ 1,03 xuống khoảng 0,91) thì bị dừng vì hết RAM. Tiến trình train chiếm 8,8 GB RAM, commit 20 GB, VRAM tràn khoảng 1,8 GB, máy chỉ có 16 GB. Lượt sau cần giảm RAM trước khi chạy: `max_batch_tokens` nhỏ hơn hoặc bỏ sinh audio lúc validation.
+
+Việc tiếp:
+1. Nghe so sánh `base` / `lora20` / run1 trên câu không có trong train. Loss không chứng minh được giọng hay hơn.
+2. Giảm VRAM thêm khoảng 1,1 GB: weights gốc trong `LoRALinear` (396 triệu tham số) và embedding (150 triệu) vẫn để fp32, có thể ép nốt sang bf16 vì file gốc lưu sẵn bf16. Chưa thử.
+3. Thêm người kể cho truyện ma và kể chuyện, nếu không LoRA sẽ học giọng của một người. Các video có nhạc nền cần tách nhạc trước.
+
 ## Làm tiếp từ đây (máy RTX 3060 Ti)
 
 Mục tiêu: đọc đúng chữ, đúng nhịp, kể theo thể loại. Học **cách kể** từ người thật, không bắt chước giọng của ai.
